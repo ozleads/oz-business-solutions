@@ -215,19 +215,8 @@ export async function updateDeal(actor: User, id: string, patch: DealPatch): Pro
     include: { owner: { select: { name: true } } },
   });
 
-  if (updated.stage === "won") {
-    // The engagement row is unused. OzLeadz delivery is a ClientAccount, promoted from a won deal.
-    // GoHighLevel is out. No sync. SMS, dialer, calendars, and funnels are later in-house phases.
-    await prisma.engagement.upsert({
-      where: { dealId: updated.id },
-      create: {
-        dealId: updated.id,
-        package: updated.packageIntent,
-        stage: "audit",
-      },
-      update: { package: updated.packageIntent },
-    });
-  }
+  // Winning a deal does not open a delivery workspace. Promote the company to a ClientAccount.
+  // GoHighLevel is out. No sync. SMS, dialer, calendars, and funnels are later in-house phases.
 
   const summary = describeChange(deal, updated, actor.name);
   if (summary) {

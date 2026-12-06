@@ -27,7 +27,6 @@ export default async function DealPage({ params }: Params) {
         company: { include: { contacts: { orderBy: { name: "asc" } }, clientAccounts: { select: { id: true }, take: 1 } } },
         primaryContact: true,
         owner: { select: { name: true } },
-        engagement: true,
         activities: {
           orderBy: { createdAt: "desc" },
           include: { createdBy: { select: { name: true } }, contact: { select: { id: true, name: true } } },

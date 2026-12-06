@@ -168,7 +168,6 @@ async function main() {
       updatedAt: Date;
     };
     activities: { type: "note" | "call" | "email" | "meeting" | "form"; body: string; at: Date; userId?: string }[];
-    won?: boolean;
   }) {
     const company = await prisma.company.create({
       data: {
@@ -207,11 +206,6 @@ async function main() {
           createdByUserId: activity.userId ?? null,
           createdAt: activity.at,
         },
-      });
-    }
-    if (input.won) {
-      await prisma.engagement.create({
-        data: { dealId: deal.id, package: input.deal.packageIntent, stage: "audit" },
       });
     }
     return deal;
@@ -446,7 +440,7 @@ async function main() {
     region: "CA",
     website: "https://lumen.example",
     industry: "Professional services",
-    notes: "Won in December. An unused engagement row is still written. Promote the company from the deal when they should receive OzLeadz leads.",
+    notes: "Won in December. Promote the company from the deal when they should receive OzLeadz leads.",
     contact: {
       name: "Claire Fontaine",
       email: "claire@lumen.example",
@@ -460,7 +454,7 @@ async function main() {
       packageIntent: "Scale",
       valueCents: 860000,
       ownerId: users.samira.id,
-      nextStep: "Kick off the audit.",
+      nextStep: "Promote to an OzLeadz client and confirm the daily cap.",
       createdAt: at("2026-10-14T10:00:00-05:00"),
       updatedAt: at("2026-12-02T17:30:00-05:00"),
     },
@@ -469,10 +463,9 @@ async function main() {
         type: "note",
         at: at("2026-12-02T17:30:00-05:00"),
         userId: users.samira.id,
-        body: "Signed. Engagement stub opened at stage audit. Jordan will lead the relationship once delivery starts.",
+        body: "Signed. Promote Lumen to an OzLeadz client when lead delivery should start.",
       },
     ],
-    won: true,
   });
 
   await addCompany({
