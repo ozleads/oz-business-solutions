@@ -1,7 +1,6 @@
-import { PrismaClient, type DealStage, type PackageIntent, type Region } from "@prisma/client";
+import type { DealStage, PackageIntent, Region } from "@prisma/client";
+import { prisma } from "../lib/db";
 import { hashPassword } from "../lib/password";
-
-const prisma = new PrismaClient();
 
 const DEV_PASSWORD = "oz-partner-dev";
 
@@ -49,6 +48,13 @@ function at(iso: string) {
 }
 
 async function main() {
+  if (process.env.SEED_IF_EMPTY === "1") {
+    const existing = await prisma.user.count();
+    if (existing > 0) {
+      console.log("Seed skipped: staff already exist.");
+      return;
+    }
+  }
   await prisma.auditEvent.deleteMany();
   await prisma.campaignCostSnapshot.deleteMany();
   await prisma.staffNote.deleteMany();
@@ -521,6 +527,7 @@ async function main() {
       signalHouseBrandId: "B-DEMO",
       signalHouseGroupId: "G-DEMO",
       priceCents: 250000,
+      whopEntitled: true,
       companyId: harbor?.id ?? null,
       ownerUserId: users.closer.id,
     },
@@ -598,7 +605,10 @@ async function main() {
 }
 
 main()
-  .then(() => prisma.$disconnect())
+  .then(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  })
   .catch(async (error) => {
     console.error(error);
     await prisma.$disconnect();

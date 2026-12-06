@@ -1,3 +1,4 @@
+import { BottomNav } from "@/components/BottomNav";
 import { LogoutButton } from "@/components/LogoutButton";
 import { Monogram } from "@/components/Monogram";
 import { Nav } from "@/components/Nav";
@@ -17,8 +18,8 @@ export function AppShell({
         <a className="brand" href="/">
           <Monogram />
           <span>
-            <strong>OZ</strong>
-            <small>CRM</small>
+            <strong>SAM</strong>
+            <small>Oz Leads</small>
           </span>
         </a>
         <Nav links={navFor(user.role)} />
@@ -38,6 +39,7 @@ export function AppShell({
         </a>
         <div id="content">{children}</div>
       </div>
+      <BottomNav links={navFor(user.role)} />
     </div>
   );
 }

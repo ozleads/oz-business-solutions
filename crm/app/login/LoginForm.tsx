@@ -2,23 +2,24 @@
 
 import { useState } from "react";
 
-export function LoginForm({ initialError = null }: { initialError?: string | null }) {
+export function LoginForm({ mode, initialError = null }: { mode: "staff" | "client"; initialError?: string | null }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(initialError);
   const [pending, setPending] = useState(false);
+  const action = mode === "client" ? "/api/portal/login" : "/api/auth/login";
 
   return (
     <form
       className="stack"
       method="post"
-      action="/api/auth/login"
+      action={action}
       onSubmit={async (event) => {
         event.preventDefault();
         setPending(true);
         setError(null);
         try {
-          const response = await fetch("/api/auth/login", {
+          const response = await fetch(action, {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ email, password }),
@@ -29,9 +30,9 @@ export function LoginForm({ initialError = null }: { initialError?: string | nul
             setPending(false);
             return;
           }
-          window.location.href = data?.home || "/";
+          window.location.href = mode === "client" ? "/portal" : data?.home || "/";
         } catch {
-          setError("The desk could not be reached.");
+          setError("SAM could not be reached.");
           setPending(false);
         }
       }}
@@ -64,7 +65,7 @@ export function LoginForm({ initialError = null }: { initialError?: string | nul
         </p>
       ) : null}
       <button className="btn" type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? "Signing in…" : mode === "client" ? "Open today’s leads" : "Sign in"}
       </button>
     </form>
   );

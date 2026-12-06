@@ -14,17 +14,13 @@ export function can(role: string, permission: Permission): boolean {
   return Boolean(list?.includes(permission));
 }
 
-export function homeFor(role: string): string {
-  if (can(role, "desk")) return "/";
-  if (can(role, "leads") && !can(role, "clients")) return "/leads";
-  if (can(role, "costs") && !can(role, "billing")) return "/costs";
-  if (can(role, "clients")) return "/clients";
+export function homeFor(_role: string): string {
   return "/";
 }
 
 export function navFor(role: string): { href: string; label: string }[] {
   const links: { href: string; label: string; ok: boolean }[] = [
-    { href: "/", label: "Home", ok: can(role, "desk") },
+    { href: "/", label: "Home", ok: true },
     { href: "/pipeline", label: "Pipeline", ok: can(role, "desk") },
     { href: "/companies", label: "Companies", ok: can(role, "desk") },
     { href: "/clients", label: "Clients", ok: can(role, "clients") },
