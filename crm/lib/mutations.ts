@@ -30,7 +30,7 @@ function formBody(input: IntakeInput): string {
 /**
  * Website submissions land in this database: Contact + Deal(new_lead) + Activity(form).
  * A repeat enquiry from the same email attaches to their open deal instead of opening a second one.
- * TODO(phase-3): Mirror the lead into GoHighLevel (contact + opportunity). No SMS, dialer, or calendar here.
+ * GoHighLevel is out. No sync. SMS, dialer, calendars, and funnels are later in-house phases.
  */
 export async function createIntake(input: IntakeInput): Promise<Ok<{ dealId: string }>> {
   const dealId = await prisma.$transaction(async (tx) => {
@@ -216,8 +216,8 @@ export async function updateDeal(actor: User, id: string, patch: DealPatch): Pro
 
   if (updated.stage === "won") {
     // TODO(phase-2): This engagement is a stub (package + stage "audit").
-    // Delivery tasks, plan → build → run, and the client workspace are Phase 2.
-    // TODO(phase-3): Push won deals and stage changes to GoHighLevel. No GHL client in Phase 1.
+    // Delivery tasks, Audit → Plan → Build → Run, are Phase 2.
+    // GoHighLevel is out. No sync. Those capabilities are later in-house phases.
     await prisma.engagement.upsert({
       where: { dealId: updated.id },
       create: {

@@ -1,7 +1,7 @@
 // Phase 1 local MVP uses SQLite so the desk runs without a database server.
 // To move to Postgres later, set provider = "postgresql" and DATABASE_URL.
 // TODO(phase-2): Engagement grows into the delivery workspace (audit → plan → build → run).
-// TODO(phase-3): GoHighLevel sync. Do not add SMS, dialer, calendar, or funnel models here.
+// GoHighLevel is out: no sync and no API. SMS, dialer, calendars, and funnels are later in-house phases.
 
 generator client {
   provider = "prisma-client-js"

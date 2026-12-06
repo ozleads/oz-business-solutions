@@ -1,6 +1,6 @@
 # OZ CRM
 
-Private desk for OZ Business Solutions. It is the agency source of truth for companies, contacts, and deals. GoHighLevel stays the client delivery and messaging system. This app does not send SMS, place calls, book calendars, or run funnels.
+Private desk for OZ Business Solutions. It is the agency source of truth for companies, contacts, and deals. GoHighLevel is not used. SMS, a dialer, calendars, and funnels are later in-house work, not this desk.
 
 Phase 1 is local: Next.js (App Router) + TypeScript, Prisma, and SQLite. No database server is required.
 
@@ -81,6 +81,6 @@ To use Postgres later, point `provider` in `prisma/schema.prisma` at `postgresql
 
 ## Left for later
 
-Phase 2: the engagement is only a stub. Delivery work (audit → plan → build → run), tasks, and a client workspace are not built. Search the repo for `TODO(phase-2)`.
+Phase 2: the engagement is only a stub. Delivery work (Audit → Plan → Build → Run) and a task board are not built. Search for `TODO(phase-2)`.
 
-Phase 3: GoHighLevel sync. This app does not call the GHL API. Search for `TODO(phase-3)`.
+GoHighLevel is out. There is no sync and this app does not call its API. Conversations, calendars, funnels, SMS, and a dialer are later slices of an in-house platform (Phase 3). Call recording is Phase 4. Sub-accounts are Phase 5.
