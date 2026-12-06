@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </span>
         </div>
         <h1>Sign in</h1>
-        <p className="lede">Partners and specialists. This desk is not on the public site.</p>
+        <p className="lede">Staff only. This desk is not on the public site.</p>
         <LoginForm initialError={query.error ? "That email and password did not match." : null} />
       </div>
     </main>

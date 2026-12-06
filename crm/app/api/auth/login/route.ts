@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
+import { homeFor } from "@/lib/rbac";
 import { SESSION_COOKIE, sessionCookieOptions, signSession } from "@/lib/session";
 import { firstIssue, loginSchema } from "@/lib/validators";
 
@@ -44,12 +45,13 @@ export async function POST(request: Request) {
 
   const email = data.email.toLowerCase();
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || !verifyPassword(data.password, user.passwordHash)) {
+  if (!user?.isActive || !verifyPassword(data.password, user.passwordHash)) {
     return fail(401, "That email and password did not match.");
   }
 
+  const home = homeFor(user.role);
   const jar = await cookies();
   jar.set(SESSION_COOKIE, signSession(user.id), sessionCookieOptions);
-  if (wantsJson) return Response.json({ ok: true });
-  return redirectTo("/");
+  if (wantsJson) return Response.json({ ok: true, home });
+  return redirectTo(home);
 }

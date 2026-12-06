@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { requireStaff } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { OPEN_STAGES, REGION_LABEL } from "@/lib/labels";
 
 export const metadata: Metadata = { title: "Companies" };
 
 export default async function CompaniesPage() {
+  await requireStaff("desk");
   const companies = await prisma.company.findMany({
     orderBy: { name: "asc" },
     include: {

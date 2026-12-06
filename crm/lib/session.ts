@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 
 export const SESSION_COOKIE = "oz_session";
+export const PORTAL_COOKIE = "oz_portal";
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
 export function authSecret(): string {
@@ -11,17 +12,15 @@ export function authSecret(): string {
   return secret;
 }
 
-type Payload = { sub: string; exp: number };
+type Payload = { sub: string; exp: number; kind?: "staff" | "client" };
 
-export function signSession(userId: string, now = Date.now()): string {
-  const body = Buffer.from(JSON.stringify({ sub: userId, exp: now + FOURTEEN_DAYS_MS } satisfies Payload)).toString(
-    "base64url",
-  );
+function sign(payload: Payload): string {
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = createHmac("sha256", authSecret()).update(body).digest("base64url");
   return `${body}.${sig}`;
 }
 
-export function readSession(token: string | undefined | null, now = Date.now()): Payload | null {
+function read(token: string | undefined | null, now = Date.now()): Payload | null {
   if (!token) return null;
   const dot = token.indexOf(".");
   if (dot <= 0) return null;
@@ -34,10 +33,31 @@ export function readSession(token: string | undefined | null, now = Date.now()):
   try {
     const payload = JSON.parse(Buffer.from(body, "base64url").toString()) as Partial<Payload>;
     if (!payload.sub || typeof payload.exp !== "number" || payload.exp < now) return null;
-    return { sub: payload.sub, exp: payload.exp };
+    return { sub: payload.sub, exp: payload.exp, kind: payload.kind };
   } catch {
     return null;
   }
+}
+
+export function signSession(userId: string, now = Date.now()): string {
+  return sign({ sub: userId, exp: now + FOURTEEN_DAYS_MS, kind: "staff" });
+}
+
+/** Staff desk cookie. Tokens without a kind still count, so a Phase 1 session keeps working. */
+export function readSession(token: string | undefined | null, now = Date.now()): Payload | null {
+  const payload = read(token, now);
+  if (!payload || payload.kind === "client") return null;
+  return payload;
+}
+
+export function signPortalSession(clientUserId: string, now = Date.now()): string {
+  return sign({ sub: clientUserId, exp: now + FOURTEEN_DAYS_MS, kind: "client" });
+}
+
+export function readPortalSession(token: string | undefined | null, now = Date.now()): Payload | null {
+  const payload = read(token, now);
+  if (!payload || payload.kind !== "client") return null;
+  return payload;
 }
 
 export const sessionCookieOptions = {

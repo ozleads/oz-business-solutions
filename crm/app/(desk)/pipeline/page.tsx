@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PipelineBoard, PipelineFilters, type PipelineCard } from "@/components/PipelineBoard";
-import { requireUser } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { PACKAGES, REGIONS, type PackageIntent, type Region, type Stage } from "@/lib/labels";
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Pipeline" };
 type Search = { owner?: string; region?: string; package?: string };
 
 export default async function PipelinePage({ searchParams }: { searchParams: Promise<Search> }) {
-  const user = await requireUser();
+  const user = await requireStaff("desk");
   const query = await searchParams;
   const people = await prisma.user.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
   const ownerIds = new Set(people.map((person) => person.id));

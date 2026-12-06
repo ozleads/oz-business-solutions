@@ -23,13 +23,13 @@ export function LoginForm({ initialError = null }: { initialError?: string | nul
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ email, password }),
           });
-          const data = (await response.json().catch(() => null)) as { error?: string } | null;
+          const data = (await response.json().catch(() => null)) as { error?: string; home?: string } | null;
           if (!response.ok) {
             setError(data?.error || "That email and password did not match.");
             setPending(false);
             return;
           }
-          window.location.href = "/";
+          window.location.href = data?.home || "/";
         } catch {
           setError("The desk could not be reached.");
           setPending(false);

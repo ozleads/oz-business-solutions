@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
-    "db:reset": "prisma db push --force-reset && prisma db seed",
+    "db:migrate": "prisma migrate deploy",
+    "db:reset": "prisma migrate reset --force",
     "postinstall": "prisma generate"
   },
   "prisma": {

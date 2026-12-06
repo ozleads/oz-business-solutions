@@ -46,12 +46,37 @@ export const REGION_LABEL: Record<Region, string> = {
   CA: "Canada",
 };
 
-export const ROLES = ["partner", "specialist"] as const;
+export const ROLES = ["admin", "closer", "setter", "ops"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
-  partner: "Partner",
-  specialist: "Specialist",
+  admin: "Admin",
+  closer: "Closer",
+  setter: "Setter",
+  ops: "Ops",
+};
+
+export const CLIENT_STATUSES = ["lead", "onboarding", "active", "paused", "churned"] as const;
+export type ClientStatus = (typeof CLIENT_STATUSES)[number];
+
+export const CLIENT_STATUS_LABEL: Record<ClientStatus, string> = {
+  lead: "Lead",
+  onboarding: "Onboarding",
+  active: "Active",
+  paused: "Paused",
+  churned: "Churned",
+};
+
+export const LEAD_STATUSES = ["queued", "delivered", "viewed", "contacted", "invalid", "returned"] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
+  queued: "Queued",
+  delivered: "Delivered",
+  viewed: "Viewed",
+  contacted: "Contacted",
+  invalid: "Invalid",
+  returned: "Returned",
 };
 
 export const ACTIVITY_TYPES = ["note", "call", "email", "meeting", "form"] as const;

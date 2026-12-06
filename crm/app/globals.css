@@ -631,6 +631,37 @@ th {
   color: var(--brass);
 }
 
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.portal {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.portal-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.portal-bar span {
+  margin-right: auto;
+  color: var(--muted);
+}
+
+.locked {
+  border: 1px solid var(--line-strong);
+  background: var(--ivory-2);
+  padding: 1rem 1.1rem;
+}
+
 @media (max-width: 800px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
