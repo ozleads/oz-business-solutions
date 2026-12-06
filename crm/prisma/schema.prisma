@@ -1,7 +1,7 @@
 // Phase 1 local MVP uses SQLite so the desk runs without a database server.
 // To move to Postgres later, set provider = "postgresql" and DATABASE_URL.
 // Phase 2 is OzLeadz: client accounts, lead delivery, Signal House cost, and Whop billing.
-// Engagement is an unused leftover. Do not build a task board on it.
+// Engagement is leftover storage. The desk does not read or write it.
 // Phase 3 is the in-house platform (SMS, dialer, calendars, funnels), not this schema yet.
 // Phase 4 is call recording. Phase 5 is sub-accounts.
 // GoHighLevel is out: no sync and no API.
@@ -98,14 +98,13 @@ model Deal {
   @@index([companyId])
 }
 
-/// Unused leftover from an earlier delivery idea. OzLeadz uses ClientAccount instead.
-/// Left in place because won deals still create one row. Do not build a task board here.
+/// Leftover table from an earlier build. The desk does not read or write it. OzLeadz uses ClientAccount.
 model Engagement {
   id        String   @id @default(cuid())
   dealId    String   @unique
   deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
   package   String
-  /// Historical stub value. Not an OzLeadz stage.
+  /// Value stored on rows written by older builds.
   stage     String   @default("audit")
   createdAt DateTime @default(now())
 }

@@ -4,7 +4,7 @@ Private desk for OZ Business Solutions, plus the OzLeadz client portal. The desk
 
 GoHighLevel is not used. SMS, a dialer, calendars, and funnels are later in-house work, not this app.
 
-Local stack: Next.js (App Router) + TypeScript, Prisma, and SQLite. No database server is required.
+Local stack: Next.js 16.5.0 (App Router) + TypeScript, Prisma, and SQLite. No database server is required. The marketing site in `site/` uses the same Next.js version and still builds as a static export.
 
 ## Run it
 
@@ -90,7 +90,7 @@ Departments are seeded from `site/lib/contact.ts`: General, Sales, Client succes
 
 Deal stages: `new_lead` → `contacted` → `discovery_booked` → `audit_qualified` → `proposal_sent` → `won` or `lost`.
 
-Marking a deal **won** still writes an unused Engagement row so older deals keep their history. It does not start OzLeadz. On a won deal, **Promote to client** copies the company and primary contact into a ClientAccount. Values are USD cents.
+Marking a deal **won** does not start lead delivery. On a won deal, **Promote to client** copies the company and primary contact into a ClientAccount. Values are USD cents. An older database may still contain an Engagement table. The desk does not show those rows and does not write new ones.
 
 ## Environment
 
@@ -113,6 +113,8 @@ To use Postgres later, point `provider` in `prisma/schema.prisma` at `postgresql
 
 ## Left for later
 
-OzLeadz is the client, lead, cost, and billing slice. The Engagement row is unused leftover history, not a task board.
+OzLeadz is the client, lead, cost, and billing slice. Delivery is a ClientAccount.
 
 GoHighLevel is out. There is no sync and this app does not call its API. Conversations, calendars, funnels, SMS, and a dialer are later slices of an in-house platform (Phase 3). Call recording is Phase 4. Sub-accounts are Phase 5.
+
+Live `WHOP_API_KEY`, `WHOP_WEBHOOK_SECRET`, and `SIGNAL_HOUSE_API_KEY` are still required before checkout, signed webhooks, or a real campaign pull. Without them, local development uses the dev entitlement flag and a manual cost snapshot.

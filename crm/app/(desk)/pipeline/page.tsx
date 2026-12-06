@@ -32,7 +32,6 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
       company: true,
       primaryContact: true,
       owner: { select: { name: true } },
-      engagement: true,
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -47,7 +46,6 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
     valueCents: deal.valueCents,
     ownerName: deal.owner?.name ?? null,
     nextStep: deal.nextStep,
-    engagementStage: deal.engagement?.stage ?? null,
   }));
 
   return (

@@ -17,7 +17,6 @@ export type PipelineCard = {
   valueCents: number;
   ownerName: string | null;
   nextStep: string | null;
-  engagementStage: string | null;
 };
 
 export function PipelineFilters({
@@ -181,7 +180,6 @@ export function PipelineBoard({ cards }: { cards: PipelineCard[] }) {
                   </p>
                   <p className="muted">{card.ownerName ?? "Unassigned"}</p>
                   {card.nextStep ? <p className="card__next">{card.nextStep}</p> : null}
-                  {card.engagementStage ? <p className="muted">Engagement · {card.engagementStage}</p> : null}
                   <label className="field field--compact">
                     <span className="sr-only">Stage for {card.companyName}</span>
                     <select
