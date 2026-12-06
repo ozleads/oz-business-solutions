@@ -17,13 +17,13 @@ export default async function PortalPage() {
     return (
       <main className="portal">
         <header className="portal-bar">
-          <strong>OzLeadz</strong>
+          <strong>SAM</strong>
           <span>{account.companyName}</span>
           <PortalLogout />
         </header>
         <div className="locked">
           <h1>Access is not active</h1>
-          <p>Your OzLeadz account is not open. Ask OZ to check the plan and billing.</p>
+          <p>This account is not open. Ask Oz Leads to check the plan and billing.</p>
         </div>
       </main>
     );
@@ -43,7 +43,7 @@ export default async function PortalPage() {
   return (
     <main className="portal">
       <header className="portal-bar">
-        <strong>OzLeadz</strong>
+        <strong>SAM</strong>
         <span>
           {account.companyName} · {leads.length} of {account.dailyLeadCap} today
         </span>

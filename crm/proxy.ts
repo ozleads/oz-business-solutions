@@ -1,12 +1,25 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { PORTAL_COOKIE, readPortalSession, readSession, SESSION_COOKIE } from "@/lib/session";
+import {
+  LEGACY_PORTAL_COOKIE,
+  LEGACY_SESSION_COOKIE,
+  PORTAL_COOKIE,
+  readCookie,
+  readPortalSession,
+  readSession,
+  SESSION_COOKIE,
+} from "@/lib/session";
 
 const STAFF_PUBLIC = new Set(["/login", "/api/auth/login", "/api/intake", "/robots.txt", "/icon"]);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/_next") || pathname.startsWith("/fonts/")) {
+  if (
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/fonts/") ||
+    pathname.startsWith("/icons/") ||
+    pathname === "/manifest.webmanifest"
+  ) {
     return NextResponse.next();
   }
 
@@ -16,14 +29,15 @@ export function proxy(request: NextRequest) {
 
   const isPortal = pathname === "/portal" || pathname.startsWith("/portal/") || pathname.startsWith("/api/portal");
   if (isPortal) {
-    const portal = readPortalSession(request.cookies.get(PORTAL_COOKIE)?.value);
+    const portal = readPortalSession(readCookie(request.cookies, PORTAL_COOKIE, LEGACY_PORTAL_COOKIE));
     const portalPublic = pathname === "/portal/login" || pathname === "/api/portal/login" || pathname === "/api/portal/logout";
     if (!portal && !portalPublic) {
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ error: "Sign in required." }, { status: 401 });
       }
       const url = request.nextUrl.clone();
-      url.pathname = "/portal/login";
+      url.pathname = "/login";
+      url.search = "as=client";
       url.search = "";
       return NextResponse.redirect(url);
     }
@@ -33,7 +47,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const session = readSession(request.cookies.get(SESSION_COOKIE)?.value);
+  const session = readSession(readCookie(request.cookies, SESSION_COOKIE, LEGACY_SESSION_COOKIE));
   const isPublic = STAFF_PUBLIC.has(pathname);
 
   if (!session && !isPublic) {

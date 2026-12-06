@@ -1,7 +1,18 @@
 import { createHmac, timingSafeEqual } from "crypto";
 
-export const SESSION_COOKIE = "oz_session";
-export const PORTAL_COOKIE = "oz_portal";
+/** New logins set these. `oz_session` / `oz_portal` are still read until they expire. */
+export const SESSION_COOKIE = "sam_session";
+export const LEGACY_SESSION_COOKIE = "oz_session";
+export const PORTAL_COOKIE = "sam_portal";
+export const LEGACY_PORTAL_COOKIE = "oz_portal";
+
+export function readCookie(
+  source: { get(name: string): { value: string } | undefined },
+  current: string,
+  legacy: string,
+): string | undefined {
+  return source.get(current)?.value ?? source.get(legacy)?.value;
+}
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
 export function authSecret(): string {

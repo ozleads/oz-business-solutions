@@ -1,5 +1,5 @@
-// Phase 1 local MVP uses SQLite so the desk runs without a database server.
-// To move to Postgres later, set provider = "postgresql" and DATABASE_URL.
+// SAM uses Postgres. The published app gets DATABASE_URL from the host.
+// Locally, an embedded Postgres is used when DATABASE_URL is not a postgres URL.
 // Phase 2 is OzLeadz: client accounts, lead delivery, Signal House cost, and Whop billing.
 // Engagement is leftover storage. The desk does not read or write it.
 // Phase 3 is the in-house platform (SMS, dialer, calendars, funnels), not this schema yet.
@@ -11,7 +11,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

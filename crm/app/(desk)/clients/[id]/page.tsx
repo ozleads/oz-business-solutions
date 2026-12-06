@@ -6,8 +6,8 @@ import { requireStaff } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { deliverDueLeads } from "@/lib/leads";
 import { isEntitled } from "@/lib/entitlement";
-import { centsToDollars, formatWhen } from "@/lib/format";
-import { LEAD_STATUS_LABEL, type ClientStatus, type LeadStatus } from "@/lib/labels";
+import { centsToDollars, formatMoney, formatWhen } from "@/lib/format";
+import { CLIENT_STATUS_LABEL, LEAD_STATUS_LABEL, type ClientStatus, type LeadStatus } from "@/lib/labels";
 import { can } from "@/lib/rbac";
 
 type Params = { params: Promise<{ id: string }> };
@@ -66,6 +66,24 @@ export default async function ClientPage({ params }: Params) {
           </p>
         </div>
       </header>
+      <dl className="facts dossier">
+        <dt>Status</dt>
+        <dd>{CLIENT_STATUS_LABEL[account.status as ClientStatus]}</dd>
+        <dt>Daily cap</dt>
+        <dd>{account.dailyLeadCap}</dd>
+        <dt>Geos</dt>
+        <dd>{account.geos || "—"}</dd>
+        <dt>Niche</dt>
+        <dd>{account.niche || "—"}</dd>
+        <dt>Entitlement</dt>
+        <dd>{isEntitled(account) ? "Portal open" : "Portal closed"}{account.whopEntitled ? " · Whop entitled" : " · Whop flag off"}</dd>
+        <dt>Price</dt>
+        <dd>{account.priceCents ? formatMoney(account.priceCents) : "—"}</dd>
+        <dt>Timezone</dt>
+        <dd>{account.timezone}</dd>
+        <dt>Campaign</dt>
+        <dd>{account.signalHouseCampaignId || "—"}</dd>
+      </dl>
       <div className="split">
         <ClientEditor
           canBill={canBill}
