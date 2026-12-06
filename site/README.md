@@ -43,10 +43,13 @@ updates on the next build.
 
 ### Connecting the contact form
 
-`components/ContactForm.tsx` validates input and shows a success state, but does not send anything yet.
-To deliver messages, replace the `setTimeout` in `onSubmit` with a `fetch` to a form service (Formspree,
-Basin, Web3Forms) or a Next.js route handler (`app/api/contact/route.ts`) that sends email. Then remove the
-“not yet connected” line from the success state.
+`components/ContactForm.tsx` validates the note, then `POST`s JSON to the internal CRM at
+`POST /api/intake` (see `crm/README.md`). The marketing site stays a static export, so it does not
+write the database itself. The CRM does, and a refresh of the desk shows the new lead.
+
+In `next dev`, the form posts to `http://127.0.0.1:3001/api/intake` unless `NEXT_PUBLIC_CRM_URL` is set
+(origin only, no path) in `site/.env.local`. Start the CRM first. A production build posts only when
+that variable is set; otherwise the form asks the visitor to email instead of pretending the note was sent.
 
 ## Editing copy
 

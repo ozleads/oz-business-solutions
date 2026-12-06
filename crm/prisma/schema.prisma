@@ -1,0 +1,157 @@
+// Phase 1 local MVP uses SQLite so the desk runs without a database server.
+// To move to Postgres later, set provider = "postgresql" and DATABASE_URL.
+// TODO(phase-2): Engagement grows into the delivery workspace (audit → plan → build → run).
+// GoHighLevel is out: no sync and no API. SMS, dialer, calendars, and funnels are later in-house phases.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Department {
+  id      String @id
+  label   String
+  purpose String
+  email   String
+  users   User[]
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+  createdAt    DateTime   @default(now())
+  ownedDeals   Deal[]     @relation("OwnedDeals")
+  activities   Activity[]
+}
+
+model Company {
+  id         String     @id @default(cuid())
+  name       String
+  region     Region
+  website    String?
+  industry   String?
+  notes      String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  contacts   Contact[]
+  deals      Deal[]
+  activities Activity[]
+
+  @@index([name])
+}
+
+model Contact {
+  id                 String     @id @default(cuid())
+  companyId          String
+  company            Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name               String
+  email              String?
+  phone              String?
+  role               String?
+  source             String?
+  departmentInterest String?
+  createdAt          DateTime   @default(now())
+  primaryOnDeals     Deal[]     @relation("DealPrimaryContact")
+  activities         Activity[]
+
+  @@index([companyId])
+  @@index([email])
+}
+
+model Deal {
+  id               String        @id @default(cuid())
+  companyId        String
+  company          Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  primaryContactId String?
+  primaryContact   Contact?      @relation("DealPrimaryContact", fields: [primaryContactId], references: [id], onDelete: SetNull)
+  stage            DealStage     @default(new_lead)
+  packageIntent    PackageIntent @default(unknown)
+  valueCents       Int           @default(0)
+  ownerUserId      String?
+  owner            User?         @relation("OwnedDeals", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  nextStep         String?
+  lostReason       String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  activities       Activity[]
+  engagement       Engagement?
+
+  @@index([stage])
+  @@index([ownerUserId])
+  @@index([companyId])
+}
+
+/// Stub created when a deal is won. Phase 2 replaces this with delivery work.
+model Engagement {
+  id        String   @id @default(cuid())
+  dealId    String   @unique
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  package   String
+  /// Phase 1 only writes "audit". Phase 2 stages: audit → plan → build → run.
+  stage     String   @default("audit")
+  createdAt DateTime @default(now())
+}
+
+model Activity {
+  id              String       @id @default(cuid())
+  type            ActivityType
+  body            String
+  contactId       String?
+  contact         Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  companyId       String?
+  company         Company?     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  dealId          String?
+  deal            Deal?        @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  createdByUserId String?
+  createdBy       User?        @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now())
+
+  @@index([createdAt])
+  @@index([dealId])
+  @@index([companyId])
+  @@index([contactId])
+}
+
+enum Role {
+  partner
+  specialist
+}
+
+enum Region {
+  US
+  CA
+}
+
+enum PackageIntent {
+  Launch
+  Grow
+  Scale
+  unknown
+}
+
+enum DealStage {
+  new_lead
+  contacted
+  discovery_booked
+  audit_qualified
+  proposal_sent
+  won
+  lost
+}
+
+enum ActivityType {
+  note
+  call
+  email
+  meeting
+  form
+}

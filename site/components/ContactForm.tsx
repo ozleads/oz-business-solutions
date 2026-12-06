@@ -4,18 +4,27 @@ import { useRef, useState } from "react";
 import { services } from "@/lib/content";
 import { dept, mailHref } from "@/lib/contact";
 
-type Fields = { name: string; email: string; company: string; need: string; message: string };
+type Fields = { name: string; email: string; company: string; region: string; need: string; message: string };
 type Errors = Partial<Record<keyof Fields, string>>;
 
-const empty: Fields = { name: "", email: "", company: "", need: "", message: "" };
+const empty: Fields = { name: "", email: "", company: "", region: "", need: "", message: "" };
 
 function validate(f: Fields): Errors {
   const e: Errors = {};
   if (f.name.trim().length < 2) e.name = "Please tell us your name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = "Please enter a valid email address.";
+  if (f.region !== "US" && f.region !== "CA") e.region = "Choose United States or Canada.";
   if (!f.need) e.need = "Choose the closest match — we’ll route it.";
   if (f.message.trim().length < 10) e.message = "A sentence or two helps us prepare (10+ characters).";
   return e;
+}
+
+/** Dev posts at the local CRM. Production posts only when NEXT_PUBLIC_CRM_URL is set. */
+function intakeUrl(): string | null {
+  const configured = process.env.NEXT_PUBLIC_CRM_URL?.replace(/\/$/, "");
+  if (configured) return `${configured}/api/intake`;
+  if (process.env.NODE_ENV === "development") return "http://127.0.0.1:3001/api/intake";
+  return null;
 }
 
 export default function ContactForm() {
@@ -23,6 +32,7 @@ export default function ContactForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const successRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const general = dept("general");
@@ -33,22 +43,47 @@ export default function ContactForm() {
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
   };
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const found = validate(fields);
     setErrors(found);
+    setFormError(null);
     const firstBad = Object.keys(found)[0];
     if (firstBad) {
       formRef.current?.querySelector<HTMLElement>(`[name="${firstBad}"]`)?.focus();
       return;
     }
+    const url = intakeUrl();
+    if (!url) {
+      setFormError(`This build is not connected to the CRM yet. Email ${general.email} and we will reply.`);
+      return;
+    }
     setSubmitting(true);
-    // No backend yet: connect a form service or API route here when the inboxes go live.
-    window.setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: fields.name,
+          email: fields.email,
+          company: fields.company,
+          region: fields.region,
+          need: fields.need,
+          message: fields.message,
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) {
+        setFormError(data?.error || `We could not send that. Email ${general.email} and we will reply.`);
+        return;
+      }
       setSent(true);
       requestAnimationFrame(() => successRef.current?.focus());
-    }, 600);
+    } catch {
+      setFormError(`We could not reach the desk. Email ${general.email} and we will reply.`);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (sent) {
@@ -61,8 +96,7 @@ export default function ContactForm() {
           <strong>{fields.email}</strong>.
         </p>
         <p className="fineprint">
-          The form is not yet connected to a live inbox. Until it is, you can also write to{" "}
-          <a href={mailHref(general.email)}>{general.email}</a>.
+          You can also write to <a href={mailHref(general.email)}>{general.email}</a>.
         </p>
         <button
           type="button"
@@ -116,27 +150,43 @@ export default function ContactForm() {
           <input type="text" autoComplete="organization" {...field("company")} />
         </div>
         <div className="field">
-          <label htmlFor="f-need">What you need</label>
-          <select required {...field("need")}>
+          <label htmlFor="f-region">Where you are</label>
+          <select required {...field("region")}>
             <option value="" disabled>
               Choose one
             </option>
-            {services.map((s) => (
-              <option key={s.slug} value={s.title}>
-                {s.title}
-              </option>
-            ))}
-            <option value="A package (Launch, Grow or Scale)">A package (Launch, Grow or Scale)</option>
-            <option value="Not sure yet">Not sure yet</option>
+            <option value="US">United States</option>
+            <option value="CA">Canada</option>
           </select>
-          {err("need")}
+          {err("region")}
         </div>
+      </div>
+      <div className="field">
+        <label htmlFor="f-need">What you need</label>
+        <select required {...field("need")}>
+          <option value="" disabled>
+            Choose one
+          </option>
+          {services.map((s) => (
+            <option key={s.slug} value={s.title}>
+              {s.title}
+            </option>
+          ))}
+          <option value="A package (Launch, Grow or Scale)">A package (Launch, Grow or Scale)</option>
+          <option value="Not sure yet">Not sure yet</option>
+        </select>
+        {err("need")}
       </div>
       <div className="field">
         <label htmlFor="f-message">Message</label>
         <textarea rows={5} required {...field("message")} />
         {err("message")}
       </div>
+      {formError ? (
+        <p className="field__error" role="alert">
+          {formError}
+        </p>
+      ) : null}
       <div className="form__foot">
         <button type="submit" className="btn" disabled={submitting}>
           {submitting ? "Sending…" : "Send message"}
