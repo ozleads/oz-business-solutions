@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NotesForm } from "@/components/NotesForm";
+import { requireStaff } from "@/lib/auth";
 import { Timeline, type TimelineItem } from "@/components/Timeline";
 import { prisma } from "@/lib/db";
 import { PACKAGE_LABEL, REGION_LABEL, STAGE_LABEL, type ActivityType } from "@/lib/labels";
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function CompanyPage({ params }: Params) {
+  await requireStaff("desk");
   const { id } = await params;
   const company = await prisma.company.findUnique({
     where: { id },

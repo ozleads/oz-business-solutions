@@ -1,12 +1,13 @@
-import { requireApiUser } from "@/lib/auth";
+import { requireApiStaff } from "@/lib/auth";
 import { updateDeal } from "@/lib/mutations";
 import { dealPatchSchema, firstIssue } from "@/lib/validators";
 
 type Context = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: Context) {
-  const user = await requireApiUser();
-  if (!user) return Response.json({ error: "Sign in required." }, { status: 401 });
+  const gate = await requireApiStaff("desk");
+  if (!gate.ok) return gate.response;
+  const user = gate.user;
 
   const { id } = await context.params;
   let payload: unknown;

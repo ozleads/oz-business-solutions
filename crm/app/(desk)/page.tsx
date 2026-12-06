@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TakeLeadButton } from "@/components/TakeLeadButton";
 import { Timeline, type TimelineItem } from "@/components/Timeline";
-import { requireUser } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { formatMoney, formatWhen } from "@/lib/format";
 import { OPEN_STAGES, PACKAGE_LABEL, STAGE_LABEL, type ActivityType } from "@/lib/labels";
@@ -10,7 +10,7 @@ import { OPEN_STAGES, PACKAGE_LABEL, STAGE_LABEL, type ActivityType } from "@/li
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage() {
-  const user = await requireUser();
+  const user = await requireStaff("desk");
   const [mine, unassigned, recent] = await Promise.all([
     prisma.deal.findMany({
       where: { ownerUserId: user.id, stage: { in: OPEN_STAGES } },

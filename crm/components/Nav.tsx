@@ -3,14 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/pipeline", label: "Pipeline" },
-  { href: "/companies", label: "Companies" },
-  { href: "/settings", label: "Settings" },
-];
-
-export function Nav() {
+export function Nav({ links }: { links: { href: string; label: string }[] }) {
   const path = usePathname();
   return (
     <nav className="nav" aria-label="Primary">

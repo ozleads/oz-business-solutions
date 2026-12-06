@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActivityComposer } from "@/components/ActivityComposer";
 import { DealEditor } from "@/components/DealEditor";
+import { PromoteButton } from "@/components/PromoteButton";
 import { Timeline, type TimelineItem } from "@/components/Timeline";
+import { requireStaff } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { REGION_LABEL, type ActivityType, type Stage } from "@/lib/labels";
 
@@ -16,12 +18,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function DealPage({ params }: Params) {
+  await requireStaff("desk");
   const { id } = await params;
   const [deal, owners] = await Promise.all([
     prisma.deal.findUnique({
       where: { id },
       include: {
-        company: { include: { contacts: { orderBy: { name: "asc" } } } },
+        company: { include: { contacts: { orderBy: { name: "asc" } }, clientAccounts: { select: { id: true }, take: 1 } } },
         primaryContact: true,
         owner: { select: { name: true } },
         engagement: true,
@@ -61,10 +64,20 @@ export default async function DealPage({ params }: Params) {
           </p>
         </div>
       </header>
-      {deal.engagement ? (
-        <p className="banner">
-          Engagement stub · {deal.engagement.package} · stage {deal.engagement.stage}. The delivery workspace is Phase 2.
-        </p>
+      {deal.stage === "won" ? (
+        <div className="banner">
+          {deal.company.clientAccounts[0] ? (
+            <p>
+              This company is an OzLeadz client.{" "}
+              <Link href={`/clients/${deal.company.clientAccounts[0].id}`}>Open the client</Link>
+            </p>
+          ) : (
+            <>
+              <p>Won. Promote this company to an OzLeadz client.</p>
+              <PromoteButton dealId={deal.id} />
+            </>
+          )}
+        </div>
       ) : null}
       <div className="split">
         <DealEditor

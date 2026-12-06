@@ -1,16 +1,19 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { readSession, SESSION_COOKIE } from "@/lib/session";
+import { can, homeFor, type Permission } from "@/lib/rbac";
+import { readPortalSession, readSession, PORTAL_COOKIE, SESSION_COOKIE } from "@/lib/session";
 
 export async function getCurrentUser() {
   const jar = await cookies();
   const session = readSession(jar.get(SESSION_COOKIE)?.value);
   if (!session) return null;
-  return prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: session.sub },
     include: { department: true },
   });
+  if (!user?.isActive) return null;
+  return user;
 }
 
 export async function requireUser() {
@@ -19,6 +22,37 @@ export async function requireUser() {
   return user;
 }
 
-export async function requireApiUser() {
-  return getCurrentUser();
+export async function requireStaff(permission: Permission) {
+  const user = await requireUser();
+  if (!can(user.role, permission)) redirect(homeFor(user.role));
+  return user;
+}
+
+export async function requireApiStaff(permission: Permission) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { ok: false as const, response: Response.json({ error: "Sign in required." }, { status: 401 }) };
+  }
+  if (!can(user.role, permission)) {
+    return { ok: false as const, response: Response.json({ error: "You do not have access to that." }, { status: 403 }) };
+  }
+  return { ok: true as const, user };
+}
+
+export async function getPortalUser() {
+  const jar = await cookies();
+  const session = readPortalSession(jar.get(PORTAL_COOKIE)?.value);
+  if (!session) return null;
+  const user = await prisma.clientUser.findUnique({
+    where: { id: session.sub },
+    include: { clientAccount: true },
+  });
+  if (!user?.isActive) return null;
+  return user;
+}
+
+export async function requirePortalUser() {
+  const user = await getPortalUser();
+  if (!user) redirect("/portal/login");
+  return user;
 }

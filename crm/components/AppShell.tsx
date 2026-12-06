@@ -2,6 +2,7 @@ import { LogoutButton } from "@/components/LogoutButton";
 import { Monogram } from "@/components/Monogram";
 import { Nav } from "@/components/Nav";
 import { ROLE_LABEL, type Role } from "@/lib/labels";
+import { navFor } from "@/lib/rbac";
 
 export function AppShell({
   user,
@@ -20,7 +21,7 @@ export function AppShell({
             <small>CRM</small>
           </span>
         </a>
-        <Nav />
+        <Nav links={navFor(user.role)} />
         <div className="sidebar__user">
           <p>
             <strong>{user.name}</strong>

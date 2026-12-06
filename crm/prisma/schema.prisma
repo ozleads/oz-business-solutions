@@ -1,7 +1,10 @@
 // Phase 1 local MVP uses SQLite so the desk runs without a database server.
 // To move to Postgres later, set provider = "postgresql" and DATABASE_URL.
-// TODO(phase-2): Engagement grows into the delivery workspace (audit → plan → build → run).
-// GoHighLevel is out: no sync and no API. SMS, dialer, calendars, and funnels are later in-house phases.
+// Phase 2 is OzLeadz: client accounts, lead delivery, Signal House cost, and Whop billing.
+// Engagement is an unused leftover. Do not build a task board on it.
+// Phase 3 is the in-house platform (SMS, dialer, calendars, funnels), not this schema yet.
+// Phase 4 is call recording. Phase 5 is sub-accounts.
+// GoHighLevel is out: no sync and no API.
 
 generator client {
   provider = "prisma-client-js"
@@ -28,9 +31,13 @@ model User {
   role         Role
   departmentId String
   department   Department @relation(fields: [departmentId], references: [id])
+  isActive     Boolean    @default(true)
   createdAt    DateTime   @default(now())
   ownedDeals   Deal[]     @relation("OwnedDeals")
   activities   Activity[]
+  ownedClients ClientAccount[] @relation("ClientOwner")
+  createdLeads Lead[]
+  staffNotes   StaffNote[]
 }
 
 model Company {
@@ -42,9 +49,10 @@ model Company {
   notes      String?
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
-  contacts   Contact[]
-  deals      Deal[]
-  activities Activity[]
+  contacts       Contact[]
+  deals          Deal[]
+  activities     Activity[]
+  clientAccounts ClientAccount[]
 
   @@index([name])
 }
@@ -90,13 +98,14 @@ model Deal {
   @@index([companyId])
 }
 
-/// Stub created when a deal is won. Phase 2 replaces this with delivery work.
+/// Unused leftover from an earlier delivery idea. OzLeadz uses ClientAccount instead.
+/// Left in place because won deals still create one row. Do not build a task board here.
 model Engagement {
   id        String   @id @default(cuid())
   dealId    String   @unique
   deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
   package   String
-  /// Phase 1 only writes "audit". Phase 2 stages: audit → plan → build → run.
+  /// Historical stub value. Not an OzLeadz stage.
   stage     String   @default("audit")
   createdAt DateTime @default(now())
 }
@@ -122,8 +131,146 @@ model Activity {
 }
 
 enum Role {
-  partner
-  specialist
+  admin
+  closer
+  setter
+  ops
+}
+
+enum ClientStatus {
+  lead
+  onboarding
+  active
+  paused
+  churned
+}
+
+enum LeadStatus {
+  queued
+  delivered
+  viewed
+  contacted
+  invalid
+  returned
+}
+
+enum ActorType {
+  staff
+  client
+  system
+}
+
+model ClientAccount {
+  id                    String       @id @default(cuid())
+  companyName           String
+  contactName           String
+  email                 String
+  phone                 String?
+  website               String?
+  niche                 String
+  geos                  String
+  offerNotes            String?
+  status                ClientStatus @default(lead)
+  dailyLeadCap          Int          @default(10)
+  timezone              String       @default("America/Toronto")
+  signalHouseCampaignId String?
+  signalHouseBrandId    String?
+  signalHouseGroupId    String?
+  whopMemberId          String?
+  whopMembershipId      String?
+  whopPlanVariantId     String?
+  whopEntitled          Boolean      @default(false)
+  priceCents            Int?
+  companyId             String?
+  company               Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  ownerUserId           String?
+  owner                 User?        @relation("ClientOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  users                 ClientUser[]
+  leads                 Lead[]
+  notes                 StaffNote[]
+  snapshots             CampaignCostSnapshot[]
+
+  @@index([status])
+  @@index([companyId])
+  @@index([email])
+}
+
+model ClientUser {
+  id              String        @id @default(cuid())
+  clientAccountId String
+  clientAccount   ClientAccount @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
+  email           String        @unique
+  name            String
+  passwordHash    String
+  isActive        Boolean       @default(true)
+  lastLoginAt     DateTime?
+  createdAt       DateTime      @default(now())
+
+  @@index([clientAccountId])
+}
+
+model Lead {
+  id              String        @id @default(cuid())
+  clientAccountId String
+  clientAccount   ClientAccount @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
+  fullName        String
+  phone           String?
+  email           String?
+  city            String?
+  state           String?
+  source          String?
+  rawPayload      String?
+  status          LeadStatus    @default(queued)
+  deliveredAt     DateTime?
+  viewedAt        DateTime?
+  createdByUserId String?
+  createdBy       User?         @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  externalId      String?
+  createdAt       DateTime      @default(now())
+
+  @@index([clientAccountId, status])
+  @@index([deliveredAt])
+}
+
+model StaffNote {
+  id              String        @id @default(cuid())
+  clientAccountId String
+  clientAccount   ClientAccount @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
+  body            String
+  createdByUserId String
+  createdBy       User          @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  createdAt       DateTime      @default(now())
+
+  @@index([clientAccountId])
+}
+
+model CampaignCostSnapshot {
+  id                    String        @id @default(cuid())
+  clientAccountId       String
+  clientAccount         ClientAccount @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
+  signalHouseCampaignId String
+  periodStart           DateTime
+  periodEnd             DateTime
+  messageSpendMicros    BigInt
+  feeMicros             BigInt
+  leadCount             Int
+  cplMicros             BigInt
+  pulledAt              DateTime      @default(now())
+
+  @@index([clientAccountId, pulledAt])
+}
+
+model AuditEvent {
+  id        String    @id @default(cuid())
+  actorType ActorType
+  actorId   String?
+  action    String
+  meta      String?
+  createdAt DateTime  @default(now())
+
+  @@index([action, createdAt])
 }
 
 enum Region {

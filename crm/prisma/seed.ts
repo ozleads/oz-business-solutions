@@ -49,6 +49,12 @@ function at(iso: string) {
 }
 
 async function main() {
+  await prisma.auditEvent.deleteMany();
+  await prisma.campaignCostSnapshot.deleteMany();
+  await prisma.staffNote.deleteMany();
+  await prisma.lead.deleteMany();
+  await prisma.clientUser.deleteMany();
+  await prisma.clientAccount.deleteMany();
   await prisma.activity.deleteMany();
   await prisma.engagement.deleteMany();
   await prisma.deal.deleteMany();
@@ -66,7 +72,7 @@ async function main() {
         name: "Samira Adel",
         email: "partner@ozgrowthco.com",
         passwordHash,
-        role: "partner",
+        role: "admin",
         departmentId: "sales",
       },
     }),
@@ -75,7 +81,7 @@ async function main() {
         name: "Leah Okonkwo",
         email: "leah@ozgrowthco.com",
         passwordHash,
-        role: "partner",
+        role: "admin",
         departmentId: "marketing",
       },
     }),
@@ -84,7 +90,7 @@ async function main() {
         name: "Jordan Hale",
         email: "jordan@ozgrowthco.com",
         passwordHash,
-        role: "partner",
+        role: "admin",
         departmentId: "success",
       },
     }),
@@ -93,7 +99,7 @@ async function main() {
         name: "Rafael Costa",
         email: "rafael@ozgrowthco.com",
         passwordHash,
-        role: "partner",
+        role: "admin",
         departmentId: "operations",
       },
     }),
@@ -102,7 +108,7 @@ async function main() {
         name: "Priya Raman",
         email: "priya@ozgrowthco.com",
         passwordHash,
-        role: "specialist",
+        role: "ops",
         departmentId: "sales",
       },
     }),
@@ -111,8 +117,35 @@ async function main() {
         name: "Noah Blake",
         email: "noah@ozgrowthco.com",
         passwordHash,
-        role: "specialist",
+        role: "ops",
         departmentId: "marketing",
+      },
+    }),
+    closer: await prisma.user.create({
+      data: {
+        name: "Avery Cho",
+        email: "closer@ozgrowthco.com",
+        passwordHash: hashPassword("oz-closer-dev"),
+        role: "closer",
+        departmentId: "sales",
+      },
+    }),
+    setter: await prisma.user.create({
+      data: {
+        name: "Miles Grant",
+        email: "setter@ozgrowthco.com",
+        passwordHash: hashPassword("oz-setter-dev"),
+        role: "setter",
+        departmentId: "sales",
+      },
+    }),
+    ops: await prisma.user.create({
+      data: {
+        name: "Sloane Park",
+        email: "ops@ozgrowthco.com",
+        passwordHash: hashPassword("oz-ops-dev"),
+        role: "ops",
+        departmentId: "operations",
       },
     }),
   };
@@ -413,7 +446,7 @@ async function main() {
     region: "CA",
     website: "https://lumen.example",
     industry: "Professional services",
-    notes: "Won in December. The engagement row is the Phase 2 stub — audit only, no task board.",
+    notes: "Won in December. An unused engagement row is still written. Promote the company from the deal when they should receive OzLeadz leads.",
     contact: {
       name: "Claire Fontaine",
       email: "claire@lumen.example",
@@ -475,8 +508,99 @@ async function main() {
     ],
   });
 
+  const harbor = await prisma.company.findFirst({ where: { name: "Harbor & Pine Dental" } });
+  const now = new Date();
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const brightpath = await prisma.clientAccount.create({
+    data: {
+      companyName: "Brightpath Clinics",
+      contactName: "Dana Cho",
+      email: "billing@brightpath.example",
+      phone: "(416) 555-0142",
+      website: "https://brightpath.example",
+      niche: "Dental",
+      geos: "Toronto, ON",
+      offerNotes: "Three locations. New-patient leads only, weekdays.",
+      status: "active",
+      dailyLeadCap: 3,
+      timezone: "America/Toronto",
+      signalHouseCampaignId: "C-DEMO",
+      signalHouseBrandId: "B-DEMO",
+      signalHouseGroupId: "G-DEMO",
+      priceCents: 250000,
+      companyId: harbor?.id ?? null,
+      ownerUserId: users.closer.id,
+    },
+  });
+  await prisma.clientUser.create({
+    data: {
+      clientAccountId: brightpath.id,
+      name: "Dana Cho",
+      email: "client@brightpath.example",
+      passwordHash: hashPassword("oz-client-dev"),
+    },
+  });
+  await prisma.staffNote.create({
+    data: {
+      clientAccountId: brightpath.id,
+      createdByUserId: users.closer.id,
+      body: "Asked for no weekend delivery. Do not show this note in the portal.",
+    },
+  });
+  const delivered = [
+    { fullName: "Helen Marsh", phone: "(416) 555-0191", email: "helen.marsh@example.com", city: "Toronto", state: "ON", status: "delivered" as const },
+    { fullName: "Owen Price", phone: "(416) 555-0192", email: "owen.price@example.com", city: "Toronto", state: "ON", status: "delivered" as const },
+    { fullName: "Rita Lang", phone: "(905) 555-0193", email: "rita.lang@example.com", city: "Mississauga", state: "ON", status: "viewed" as const },
+  ];
+  for (const lead of delivered) {
+    await prisma.lead.create({
+      data: {
+        clientAccountId: brightpath.id,
+        ...lead,
+        source: "seed",
+        deliveredAt: now,
+        viewedAt: lead.status === "viewed" ? now : null,
+        createdByUserId: users.setter.id,
+      },
+    });
+  }
+  for (const lead of [
+    { fullName: "Chris Adeyemi", phone: "(647) 555-0194", city: "Toronto", state: "ON" },
+    { fullName: "Nina Patel", phone: "(647) 555-0195", city: "North York", state: "ON" },
+  ]) {
+    await prisma.lead.create({
+      data: {
+        clientAccountId: brightpath.id,
+        fullName: lead.fullName,
+        phone: lead.phone,
+        city: lead.city,
+        state: lead.state,
+        source: "seed",
+        status: "queued",
+        createdByUserId: users.setter.id,
+      },
+    });
+  }
+  await prisma.campaignCostSnapshot.create({
+    data: {
+      clientAccountId: brightpath.id,
+      signalHouseCampaignId: "C-DEMO",
+      periodStart: weekAgo,
+      periodEnd: now,
+      messageSpendMicros: 1_500_000n,
+      feeMicros: 200_000n,
+      leadCount: 3,
+      cplMicros: 566_666n,
+    },
+  });
+
   const counts = await prisma.deal.groupBy({ by: ["stage"], _count: true });
-  console.log(`Seeded ${DEV_PASSWORD} login for partner@ozgrowthco.com and five other sample users.`);
+  console.log("Staff: partner@ozgrowthco.com / oz-partner-dev (admin)");
+  console.log("Staff: closer@ozgrowthco.com / oz-closer-dev");
+  console.log("Staff: setter@ozgrowthco.com / oz-setter-dev");
+  console.log("Staff: ops@ozgrowthco.com / oz-ops-dev");
+  console.log("Portal: client@brightpath.example / oz-client-dev");
+  console.log(`Other sample staff (leah, jordan, rafael, priya, noah) use ${DEV_PASSWORD}.`);
   console.log(counts.map((row) => `${row.stage}=${row._count}`).join(" "));
 }
 
