@@ -1,7 +1,8 @@
-// Phase 1 local MVP uses SQLite so the desk runs without a database server.
-// To move to Postgres later, set provider = "postgresql" and DATABASE_URL.
+// Postgres. The published app gets DATABASE_URL from the host.
+// Locally, an embedded Postgres is used when DATABASE_URL is not a postgres URL.
 // Phase 2 is OzLeadz: client accounts, lead delivery, Signal House cost, and Whop billing.
-// Engagement is an unused leftover. Do not build a task board on it.
+// Engagement is leftover storage. SAM does not read or write it.
+// Contractor and homeowner SMS replies are stored here. GoHighLevel is not called.
 // Phase 3 is the in-house platform (SMS, dialer, calendars, funnels), not this schema yet.
 // Phase 4 is call recording. Phase 5 is sub-accounts.
 // GoHighLevel is out: no sync and no API.
@@ -11,7 +12,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -98,14 +99,13 @@ model Deal {
   @@index([companyId])
 }
 
-/// Unused leftover from an earlier delivery idea. OzLeadz uses ClientAccount instead.
-/// Left in place because won deals still create one row. Do not build a task board here.
+/// Leftover table from an earlier build. The desk does not read or write it. OzLeadz uses ClientAccount.
 model Engagement {
   id        String   @id @default(cuid())
   dealId    String   @unique
   deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
   package   String
-  /// Historical stub value. Not an OzLeadz stage.
+  /// Value stored on rows written by older builds.
   stage     String   @default("audit")
   createdAt DateTime @default(now())
 }
@@ -191,6 +191,8 @@ model ClientAccount {
   leads                 Lead[]
   notes                 StaffNote[]
   snapshots             CampaignCostSnapshot[]
+  outreachCampaigns     OutreachCampaign[]
+  outreachContacts      OutreachContact[]
 
   @@index([status])
   @@index([companyId])
@@ -271,6 +273,112 @@ model AuditEvent {
   createdAt DateTime  @default(now())
 
   @@index([action, createdAt])
+}
+
+enum OutreachSide {
+  b2b
+  b2c
+}
+
+enum ContactBucket {
+  no_reply
+  yes
+  suppressed
+  other
+}
+
+enum SuppressionScope {
+  global
+  side
+  campaign
+}
+
+enum SuppressReason {
+  no
+  stop
+}
+
+model OutreachCampaign {
+  id                    String             @id @default(cuid())
+  side                  OutreachSide
+  name                  String
+  signalHouseCampaignId String?
+  signalHouseGroupId    String?
+  fromNumbers           String             @default("")
+  clientAccountId       String?
+  clientAccount         ClientAccount?     @relation(fields: [clientAccountId], references: [id], onDelete: SetNull)
+  zips                  String?
+  templateBody          String
+  roundIntervalDays     Int                @default(3)
+  maxRounds             Int                @default(3)
+  isActive              Boolean            @default(true)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  contacts              OutreachContact[]
+  suppressions          Suppression[]
+
+  @@index([side, isActive])
+  @@index([clientAccountId])
+  @@index([signalHouseCampaignId])
+}
+
+model OutreachContact {
+  id                  String            @id @default(cuid())
+  phoneNormalized     String
+  name                String?
+  side                OutreachSide
+  campaignId          String
+  campaign            OutreachCampaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  bucket              ContactBucket     @default(no_reply)
+  suppressReason      SuppressReason?
+  lastOutboundAt      DateTime?
+  lastInboundAt       DateTime?
+  lastInboundBody     String?
+  shOutboundIds       String?
+  shInboundMessageId  String?           @unique
+  conversationPreview String?
+  clientAccountId     String?
+  clientAccount       ClientAccount?    @relation(fields: [clientAccountId], references: [id], onDelete: SetNull)
+  roundNumber         Int               @default(1)
+  followUpStopped     Boolean           @default(false)
+  staffContactedAt    DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  messages            InboundMessage[]
+
+  @@unique([campaignId, phoneNormalized])
+  @@index([side, bucket])
+  @@index([campaignId, bucket])
+  @@index([phoneNormalized])
+}
+
+model InboundMessage {
+  id             String            @id @default(cuid())
+  shMessageId    String            @unique
+  deliveryId     String?           @unique
+  contactId      String?
+  contact        OutreachContact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  body           String
+  rawJson        String
+  receivedAt     DateTime
+  classification ContactBucket
+  createdAt      DateTime          @default(now())
+
+  @@index([contactId])
+}
+
+model Suppression {
+  id              String           @id @default(cuid())
+  phoneNormalized String
+  scope           SuppressionScope
+  side            OutreachSide?
+  campaignId      String?
+  campaign        OutreachCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  reason          SuppressReason
+  createdAt       DateTime         @default(now())
+
+  @@index([phoneNormalized])
+  @@index([campaignId])
 }
 
 enum Region {

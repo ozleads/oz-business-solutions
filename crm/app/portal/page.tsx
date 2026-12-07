@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PortalBoard, PortalLogout } from "@/components/PortalBoard";
+import { PortalFrame } from "@/components/PortalFrame";
+import { PortalBoard } from "@/components/PortalBoard";
 import { requirePortalUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { addDays, startOfZonedDay } from "@/lib/day";
@@ -7,7 +8,7 @@ import { isEntitled } from "@/lib/entitlement";
 import { deliverDueLeads } from "@/lib/leads";
 import type { LeadStatus } from "@/lib/labels";
 
-export const metadata: Metadata = { title: "Today’s leads" };
+export const metadata: Metadata = { title: { absolute: "Today — Oz Leads" } };
 export const dynamic = "force-dynamic";
 
 export default async function PortalPage() {
@@ -15,17 +16,12 @@ export default async function PortalPage() {
   const account = user.clientAccount;
   if (!isEntitled(account)) {
     return (
-      <main className="portal">
-        <header className="portal-bar">
-          <strong>OzLeadz</strong>
-          <span>{account.companyName}</span>
-          <PortalLogout />
-        </header>
+      <PortalFrame companyName={account.companyName}>
         <div className="locked">
           <h1>Access is not active</h1>
-          <p>Your OzLeadz account is not open. Ask OZ to check the plan and billing.</p>
+          <p>This account is not open. Ask Oz Leads to check the plan and billing.</p>
         </div>
-      </main>
+      </PortalFrame>
     );
   }
 
@@ -41,15 +37,8 @@ export default async function PortalPage() {
   });
 
   return (
-    <main className="portal">
-      <header className="portal-bar">
-        <strong>OzLeadz</strong>
-        <span>
-          {account.companyName} · {leads.length} of {account.dailyLeadCap} today
-        </span>
-        <PortalLogout />
-      </header>
-      <h1>Today’s leads</h1>
+    <PortalFrame companyName={`${account.companyName} · ${leads.length} of ${account.dailyLeadCap} today`}>
+      <h1>Today</h1>
       <PortalBoard
         leads={leads.map((lead) => ({
           id: lead.id,
@@ -61,6 +50,6 @@ export default async function PortalPage() {
           status: lead.status as LeadStatus,
         }))}
       />
-    </main>
+    </PortalFrame>
   );
 }

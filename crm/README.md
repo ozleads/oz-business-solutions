@@ -1,118 +1,150 @@
-# OZ CRM
+# Oz Leads operating system
 
-Private desk for OZ Business Solutions, plus the OzLeadz client portal. The desk is the source of truth for companies, contacts, and deals. OzLeadz delivers a daily cap of leads to paying clients, records Signal House cost per lead, and gates the portal with Whop.
+Staff work in **SAM**. Clients only ever see **Oz Leads**. Oz texts people on Signal House. Replies sort themselves. A person qualifies a Yes before it becomes a client lead.
 
-GoHighLevel is not used. SMS, a dialer, calendars, and funnels are later in-house work, not this app.
+GoHighLevel is not used. There is no GHL API, sync, or temporary shortcut.
 
-Local stack: Next.js (App Router) + TypeScript, Prisma, and SQLite. No database server is required.
+Two businesses live in one staff app:
+
+| Side | Who we text | Win |
+| --- | --- | --- |
+| Contractors (B2B) | Contractors and trades | They say Yes. Staff confirm, then create a client account. |
+| Homeowners (B2C) | Homeowners in zips a client cares about | They say Yes. Staff qualify, then deliver into that client’s Oz Leads portal only. |
+
+## Two portals
+
+| Who | URL | Cookie |
+| --- | --- | --- |
+| Staff (SAM) | `/staff/login` then `/staff/...` | `sam_staff_session` |
+| Clients (Oz Leads) | `/portal/login` then `/portal/...` | `ozleads_client_session` |
+
+There is no shared login and no Staff/Client tab. Share the Oz Leads URL separately. A staff cookie never opens the client home, and a client cookie never opens SAM. Each side redirects to its own login.
+
+Older cookies `oz_session`, `sam_session`, `oz_portal`, and `sam_portal` are still read until they expire. Sign-out clears the current name and the older names.
+
+Client pages say Oz Leads. The client nav is Today, History, and Account.
+
+## Staff nav
+
+Fixed left sidebar. Groups expand to bullet links. A leaf loads the main panel.
+
+- Contractors → Campaigns, No reply, Yes, Suppressed, Other
+- Homeowners → Campaigns, No reply, Yes, Suppressed, Other
+- Clients
+- Costs
+- Settings
+- Sales (admin) → Pipeline, Companies
+
+Light or dark only. The switch is at the bottom of the sidebar and is stored in this browser. On a narrow screen the sidebar is a drawer opened with Menu.
 
 ## Run it
 
-Requires Node 20+.
+Node 20+. The app listens on port 3001.
 
 ```bash
 cd crm
 npm install
 cp .env.example .env
-npx prisma migrate deploy
-npm run db:seed
-npm run dev          # http://localhost:3001 or http://127.0.0.1:3001
 ```
 
-`OZ_DEV_ENTITLEMENT=1` is in `.env.example`. With the Whop keys empty, that flag treats every **active** client as entitled so the portal can be opened locally. Once `WHOP_API_KEY` and `WHOP_WEBHOOK_SECRET` are both set, the flag is ignored and the portal requires `whopEntitled` from a signed webhook.
-
-If this folder already has a `dev.db` from `prisma db push` (no `_prisma_migrations` table), either reset it or mark the Phase 1 baseline as applied before deploying:
+Put a password in `.env` before seeding. Do not commit that file.
 
 ```bash
-npx prisma migrate resolve --applied 20261206000000_phase1_init
-npx prisma migrate deploy
+# Sample staff and client logins. 8+ characters. You choose it.
+SEED_DEMO_PASSWORD="..."
+
+# Production admin, created when no staff exist. Example:
+STAFF_BOOTSTRAP_EMAIL="hqzteam@pm.me"
+STAFF_BOOTSTRAP_PASSWORD="..."
 ```
 
-Other scripts:
+```bash
+npm run db:seed
+npm run dev          # http://127.0.0.1:3001
+```
+
+The first query creates `crm/.data/pglite` and applies `migrations/*.sql`. `npm run db:seed` replaces local demo data when `SEED_DEMO_PASSWORD` is set. `SEED_IF_EMPTY=1` (used by `npm run build`) does nothing when staff already exist, so a rebuild does not wipe live rows. On an empty database, build creates the bootstrap admin when both `STAFF_BOOTSTRAP_EMAIL` and `STAFF_BOOTSTRAP_PASSWORD` are set. If that password is not set, the first sign-in as `hqzteam@pm.me` saves the password you type.
 
 ```bash
 npm run typecheck
-npm run db:reset     # drops the local SQLite file, applies migrations, and seeds again
+npm run db:reset
 npm run build && npm start
 ```
 
-The database file is `crm/prisma/dev.db` (gitignored). `DATABASE_URL="file:./dev.db"` is resolved from the Prisma schema folder.
+### Click demo
 
-### Sign in
+Sign in at http://127.0.0.1:3001/staff/login as `hqzteam@pm.me` and the password you choose. The first sign-in saves it. Sample staff `partner@ozgrowthco.com` uses `SEED_DEMO_PASSWORD` when that is set.
 
-Staff use `/login` and the `oz_session` cookie. Clients use `/portal/login` and a separate `oz_portal` cookie.
+1. Open Contractors → Yes. Priya Nair replied Yes. Create client only after you confirm.
+2. Open Homeowners → Yes. Helen Homeowner replied Yes and is not in a portal yet. Qualify and deliver. She lands on Brightpath only.
+3. Sign out. Open http://127.0.0.1:3001/portal/login as `client@brightpath.example` (same demo password). Today shows Brightpath leads, including Helen after you deliver her.
+4. Sign out and open the portal as `client@northline.example`. Helen is not there.
+5. Homeowners → Suppressed shows Noah Stop. STOP does not create a lead.
+6. Use Light / Dark at the bottom of the sidebar. Expand Contractors to see the bullet links.
 
-| Email | Password | Who |
+Other sample staff use the same demo password: `closer@`, `setter@`, `ops@`, `leah@`, `jordan@`, `rafael@`, `priya@`, and `noah@ozgrowthco.com`.
+
+Admin sees Sales. Closer, setter, and ops land on Contractors. Setter and ops can triage buckets, qualify a homeowner Yes, and queue the next round. Closer and admin map campaigns and create clients. Only an admin delivers over a full daily cap or past a phone that already belongs to another client.
+
+## Reply buckets
+
+Outbound copy lives on the campaign (`templateBody`). A short pitch plus an interest ask plus “reply No or STOP to unsubscribe” is the shape. The sentence in the form is a starting point, not the only copy.
+
+`POST /api/webhooks/signalhouse` handles `MESSAGE_RECEIVED`. Ops can also pull recent inbound with the backfill button when `SIGNAL_HOUSE_API_KEY` is set.
+
+| Reply | Bucket | What happens |
 | --- | --- | --- |
-| `partner@ozgrowthco.com` | `oz-partner-dev` | Samira Adel, admin, Sales. Full desk. |
-| `closer@ozgrowthco.com` | `oz-closer-dev` | Avery Cho, closer. Clients, profiles, billing. |
-| `setter@ozgrowthco.com` | `oz-setter-dev` | Miles Grant, setter. Create, import, assign, and drop leads. |
-| `ops@ozgrowthco.com` | `oz-ops-dev` | Sloane Park, ops. Signal House ids and cost per lead. |
-| `client@brightpath.example` | `oz-client-dev` | Dana Cho, Brightpath Clinics portal. |
+| Yes, Y, or interested, short and exact. Template echoes such as “Reply YES” are ignored. | Yes | Conversation and phone stay visible. Follow-up stops. Nothing is delivered until a person qualifies it. |
+| No | Suppressed | That campaign never texts them again. |
+| STOP, unsubscribe, or cancel | Suppressed | Global. Never message that phone again. No deliverable lead. |
+| No inbound after a send | No reply | Eligible for the next round after `roundIntervalDays`, up to `maxRounds`. |
+| Anything else | Other | Staff triage. |
 
-`leah@`, `jordan@`, and `rafael@ozgrowthco.com` are also admins. `priya@` and `noah@ozgrowthco.com` are ops. Those five still use `oz-partner-dev`. Change `AUTH_SECRET` before this is hosted anywhere shared.
+The same Signal House message id is stored once. Queue round builds the send list and marks those rows scheduled. It does not send SMS. When the API key is set, the response says send is still not wired.
 
-Roles are enforced. Admin sees the pipeline. Closer lands on Clients. Setter lands on Leads. Ops lands on Costs. A deactivated staff login cannot sign in.
+A homeowner phone is exclusive: the first client to receive that Yes keeps it. A second delivery warns. An admin can override.
 
-## With the marketing site
+## Signal House webhook
 
-The public site (`site/`) is a static export for GitHub Pages, so it cannot host its own API route. The contact form posts JSON to this app’s `POST /api/intake`, and this app writes the SQLite database the desk reads.
+1. In Signal House, create a webhook for `MESSAGE_RECEIVED`.
+2. URL: `https://<your-host>/api/webhooks/signalhouse`
+3. Copy the signing secret into `SIGNAL_HOUSE_WEBHOOK_SECRET`.
+4. Leave `OZ_ALLOW_UNSIGNED_SIGNALHOUSE` unset in production. Locally it is `1` so fixtures can post without a signature.
+5. Docs: https://docs.signalhouse.io/webhooks
 
-1. Start the CRM on port 3001 (commands above).
-2. In another terminal, from `site/`: `npm install && npm run dev` (port 3000).
-3. Open http://localhost:3000/contact/ and send the form. Choose a region. The form’s dev build posts to `http://127.0.0.1:3001/api/intake` unless `NEXT_PUBLIC_CRM_URL` is set.
-4. Refresh the CRM home. The submission is an unassigned deal at **New lead**, with a contact, a company, and a form activity.
+When the secret is set, the route checks the HMAC (`t` and `v1` in `x-signalhouse-signature-v1`, or the older timestamp and signature headers) over `timestamp.rawBody`.
 
-A second submission from the same email attaches to that contact’s open deal instead of opening another one.
+## Money
 
-`INTAKE_CORS_ORIGINS` must include the site origin the browser uses (`http://localhost:3000` and `http://127.0.0.1:3000` are the defaults). A production build of the site only posts when `NEXT_PUBLIC_CRM_URL` is set to the CRM origin; otherwise the form tells the visitor to email instead of pretending the note was sent.
+Whop checkout and webhooks gate entitlement. Card numbers are never stored. With both Whop keys empty and `OZ_DEV_ENTITLEMENT=1`, every active client can open Oz Leads. Once both Whop keys are set, the flag is ignored and the portal needs `whopEntitled`.
 
-Intake creates:
-
-- Company (matched by name, or created; region US or CA)
-- Contact (`source` website, `departmentInterest` from the “what you need” choice)
-- Deal (`stage` new_lead, `packageIntent` Launch, Grow, Scale, or unknown)
-- Activity (`type` form)
-
-## What is on the desk
-
-- **Home** — your open deals, unassigned new leads (with Take), recent activity
-- **Pipeline** — stages from new lead through won or lost; drag a card or use the stage menu; filter by owner, region, and package
-- **Company and contact** — record plus timeline. Company notes save.
-- **Deal** — stage, package, value, owner, primary contact, next step, lost reason, and an activity composer
-- **Settings** — invite staff, deactivate a login, departments (admin)
-- **Clients** — OzLeadz profile, cap, geos, niche, Whop ids, Signal House ids, portal logins, staff notes
-- **Leads** — create, CSV or JSON import, assign, drop, or mark invalid
-- **Costs** — Signal House pull, or a manual snapshot when the key is unset
-- **Portal** (`/portal`) — today’s delivered leads for one client. Staff notes, other clients, costs, and settings stay on the desk.
-
-Departments are seeded from `site/lib/contact.ts`: General, Sales, Client success, Support, Marketing, Operations. Marketing, Sales, Client success, and Operations are the working departments. General and Support are routing inboxes.
-
-Deal stages: `new_lead` → `contacted` → `discovery_booked` → `audit_qualified` → `proposal_sent` → `won` or `lost`.
-
-Marking a deal **won** still writes an unused Engagement row so older deals keep their history. It does not start OzLeadz. On a won deal, **Promote to client** copies the company and primary contact into a ClientAccount. Values are USD cents.
+Signal House cost per lead is pulled when `SIGNAL_HOUSE_API_KEY` is set. Otherwise use a manual cost snapshot on the client.
 
 ## Environment
 
-| Variable | Purpose |
+See `.env.example`.
+
+| Name | Use |
 | --- | --- |
-| `DATABASE_URL` | Prisma URL. Local default `file:./dev.db`. |
-| `AUTH_SECRET` | HMAC key for the session cookie. At least 32 characters. |
-| `INTAKE_CORS_ORIGINS` | Comma-separated browser origins allowed to post the contact form. |
-| `SIGNAL_HOUSE_API_KEY` | Bearer token for `https://v2.signalhouse.io`. Unset: no network call; costs show “not configured” and accept a manual snapshot. A blank line in `.env` does not clear a key already present in the process environment. |
-| `WHOP_API_KEY` | Bearer token for `POST https://api.whop.com/api/v1/checkout_configurations`. Unset: checkout is skipped. |
-| `WHOP_WEBHOOK_SECRET` | Standard Webhooks secret (`ws_...`, used as UTF-8, prefix kept). Unset: `POST /api/webhooks/whop` returns 503 and ignores the body. |
-| `WHOP_ACCOUNT_ID` | Optional Whop company id (`biz_...`) sent as `account_id` on checkout. |
-| `OZ_DEV_ENTITLEMENT` | `1` entitles every active client **only while both Whop keys are unset**. |
+| `DATABASE_URL` | Postgres URL for the hosted app. Locally, a missing URL or a non-postgres URL uses embedded Postgres in `crm/.data`. |
+| `AUTH_SECRET` | HMAC for session cookies. At least 32 characters. |
+| `STAFF_BOOTSTRAP_EMAIL` | Admin email created when no staff exist. Use `hqzteam@pm.me`. |
+| `STAFF_BOOTSTRAP_PASSWORD` | Optional. When unset, the first sign-in as that email saves the password typed on the form. Never commit it. |
+| `SEED_DEMO_PASSWORD` | Password for the sample logins above. Never commit it. |
+| `SIGNAL_HOUSE_API_KEY` | Cost pulls and inbound backfill. |
+| `SIGNAL_HOUSE_WEBHOOK_SECRET` | Verifies inbound webhooks. |
+| `OZ_ALLOW_UNSIGNED_SIGNALHOUSE` | `1` only on a local machine. |
+| `WHOP_API_KEY`, `WHOP_WEBHOOK_SECRET`, `WHOP_ACCOUNT_ID` | Billing. Leave empty locally. |
+| `OZ_DEV_ENTITLEMENT` | Local portal access when Whop keys are empty. |
+| `INTAKE_CORS_ORIGINS` | Origins allowed to post `/api/intake`. |
 
-Signal House spend is the sum of wallet debits for the client’s group and campaign. SMS, MMS, and RCS rows are message spend. Other debits are fees. Cost per lead divides that sum by OzLeadz leads delivered in the period, not by Signal House message quantity. Dates sent to Signal House are UTC days.
+## With the marketing site
 
-Whop checkout uses the client’s plan variant id and sends `metadata.client_account_id`. The webhook accepts `membership.activated`, `membership.updated`, and `payment.succeeded`, checks the signature, and rejects timestamps more than five minutes off. The same webhook id is stored once.
+The public site in `site/` is a static export. Its contact form posts to `POST /api/intake`.
 
-To use Postgres later, point `provider` in `prisma/schema.prisma` at `postgresql` and set `DATABASE_URL`. This app does not run Postgres.
+1. Start this app on port 3001.
+2. From `site/`: `npm install && npm run dev` (port 3000).
+3. Submit http://localhost:3000/contact/ . The dev form posts to `http://127.0.0.1:3001/api/intake` unless `NEXT_PUBLIC_CRM_URL` is set.
+4. The submission is an unassigned deal at New lead, under Sales → Pipeline.
 
-## Left for later
-
-OzLeadz is the client, lead, cost, and billing slice. The Engagement row is unused leftover history, not a task board.
-
-GoHighLevel is out. There is no sync and this app does not call its API. Conversations, calendars, funnels, SMS, and a dialer are later slices of an in-house platform (Phase 3). Call recording is Phase 4. Sub-accounts are Phase 5.
+`INTAKE_CORS_ORIGINS` must include the site origin. A production site posts only when `NEXT_PUBLIC_CRM_URL` is the SAM origin.

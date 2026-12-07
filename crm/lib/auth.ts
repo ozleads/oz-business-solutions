@@ -2,11 +2,19 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { can, homeFor, type Permission } from "@/lib/rbac";
-import { readPortalSession, readSession, PORTAL_COOKIE, SESSION_COOKIE } from "@/lib/session";
+import {
+  LEGACY_PORTAL_COOKIES,
+  LEGACY_SESSION_COOKIES,
+  PORTAL_COOKIE,
+  readCookie,
+  readPortalSession,
+  readSession,
+  SESSION_COOKIE,
+} from "@/lib/session";
 
 export async function getCurrentUser() {
   const jar = await cookies();
-  const session = readSession(jar.get(SESSION_COOKIE)?.value);
+  const session = readSession(readCookie(jar, [SESSION_COOKIE, ...LEGACY_SESSION_COOKIES]));
   if (!session) return null;
   const user = await prisma.user.findUnique({
     where: { id: session.sub },
@@ -18,7 +26,7 @@ export async function getCurrentUser() {
 
 export async function requireUser() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/staff/login");
   return user;
 }
 
@@ -41,7 +49,7 @@ export async function requireApiStaff(permission: Permission) {
 
 export async function getPortalUser() {
   const jar = await cookies();
-  const session = readPortalSession(jar.get(PORTAL_COOKIE)?.value);
+  const session = readPortalSession(readCookie(jar, [PORTAL_COOKIE, ...LEGACY_PORTAL_COOKIES]));
   if (!session) return null;
   const user = await prisma.clientUser.findUnique({
     where: { id: session.sub },

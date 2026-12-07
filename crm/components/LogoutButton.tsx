@@ -7,7 +7,7 @@ export function LogoutButton() {
       className="btn btn--ghost btn--small"
       onClick={async () => {
         await fetch("/api/auth/logout", { method: "POST" });
-        window.location.href = "/login";
+        window.location.href = "/staff/login";
       }}
     >
       Sign out

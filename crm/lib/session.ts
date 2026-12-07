@@ -1,8 +1,25 @@
 import { createHmac, timingSafeEqual } from "crypto";
 
-export const SESSION_COOKIE = "oz_session";
-export const PORTAL_COOKIE = "oz_portal";
+/** Staff sign-in. Legacy names are still read until those cookies expire. */
+export const SESSION_COOKIE = "sam_staff_session";
+export const LEGACY_SESSION_COOKIES = ["sam_session", "oz_session"] as const;
+
+/** Client sign-in. Legacy names are still read until those cookies expire. */
+export const PORTAL_COOKIE = "ozleads_client_session";
+export const LEGACY_PORTAL_COOKIES = ["sam_portal", "oz_portal"] as const;
+
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
+
+export function readCookie(
+  source: { get(name: string): { value: string } | undefined },
+  names: readonly string[],
+): string | undefined {
+  for (const name of names) {
+    const value = source.get(name)?.value;
+    if (value) return value;
+  }
+  return undefined;
+}
 
 export function authSecret(): string {
   const secret = process.env.AUTH_SECRET;
@@ -43,7 +60,7 @@ export function signSession(userId: string, now = Date.now()): string {
   return sign({ sub: userId, exp: now + FOURTEEN_DAYS_MS, kind: "staff" });
 }
 
-/** Staff desk cookie. Tokens without a kind still count, so a Phase 1 session keeps working. */
+/** Staff cookie. Tokens without a kind still count, so an older staff session keeps working. A client token never does. */
 export function readSession(token: string | undefined | null, now = Date.now()): Payload | null {
   const payload = read(token, now);
   if (!payload || payload.kind === "client") return null;

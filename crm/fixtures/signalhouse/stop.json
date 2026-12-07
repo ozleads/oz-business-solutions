@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-12-06T15:02:00.000Z",
+  "event": "MESSAGE_RECEIVED",
+  "identifier": "fixture-stop",
+  "metaData": {
+    "Message": {
+      "_id": "fixture-stop",
+      "groupId": "G-B2C-DEMO",
+      "campaignId": "C-B2C-DEMO",
+      "direction": "INBOUND",
+      "senderPhoneNumber": "17185550112",
+      "recipientPhoneNumber": "12246431042",
+      "messageBody": "STOP",
+      "createdAt": "2026-12-06T15:02:00.000Z"
+    }
+  }
+}

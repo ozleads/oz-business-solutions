@@ -29,7 +29,7 @@ export function PortalLoginForm() {
           }
           window.location.href = "/portal";
         } catch {
-          setError("OzLeadz could not be reached.");
+          setError("Oz Leads could not be reached.");
           setPending(false);
         }
       }}

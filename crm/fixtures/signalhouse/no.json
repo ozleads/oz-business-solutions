@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-12-06T15:01:00.000Z",
+  "event": "MESSAGE_RECEIVED",
+  "identifier": "fixture-no",
+  "metaData": {
+    "Message": {
+      "_id": "fixture-no",
+      "groupId": "G-B2B-DEMO",
+      "campaignId": "C-B2B-DEMO",
+      "direction": "INBOUND",
+      "senderPhoneNumber": "14165550108",
+      "recipientPhoneNumber": "12246431042",
+      "messageBody": "No",
+      "createdAt": "2026-12-06T15:01:00.000Z"
+    }
+  }
+}

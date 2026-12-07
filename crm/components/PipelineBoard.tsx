@@ -17,7 +17,6 @@ export type PipelineCard = {
   valueCents: number;
   ownerName: string | null;
   nextStep: string | null;
-  engagementStage: string | null;
 };
 
 export function PipelineFilters({
@@ -42,11 +41,11 @@ export function PipelineFilters({
     if (regionValue !== "all") params.set("region", regionValue);
     if (packageValue !== "all") params.set("package", packageValue);
     const query = params.toString();
-    router.push(query ? `/pipeline?${query}` : "/pipeline");
+    router.push(query ? `/staff/pipeline?${query}` : "/staff/pipeline");
   }
 
   return (
-    <form className="filters" action="/pipeline">
+    <form className="filters" action="/staff/pipeline">
       <label>
         Owner
         <select name="owner" value={owner} onChange={(event) => push({ owner: event.target.value })}>
@@ -83,7 +82,7 @@ export function PipelineFilters({
           Apply
         </button>
       </noscript>
-      <Link href="/pipeline">Reset</Link>
+      <Link href="/staff/pipeline">Reset</Link>
     </form>
   );
 }
@@ -181,7 +180,6 @@ export function PipelineBoard({ cards }: { cards: PipelineCard[] }) {
                   </p>
                   <p className="muted">{card.ownerName ?? "Unassigned"}</p>
                   {card.nextStep ? <p className="card__next">{card.nextStep}</p> : null}
-                  {card.engagementStage ? <p className="muted">Engagement · {card.engagementStage}</p> : null}
                   <label className="field field--compact">
                     <span className="sr-only">Stage for {card.companyName}</span>
                     <select
