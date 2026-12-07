@@ -52,7 +52,9 @@ Staff use `/login` and the `oz_session` cookie. Clients use `/portal/login` and 
 
 `leah@`, `jordan@`, and `rafael@ozgrowthco.com` are also admins. `priya@` and `noah@ozgrowthco.com` are ops. Those five still use `oz-partner-dev`. Change `AUTH_SECRET` before this is hosted anywhere shared.
 
-Roles are enforced. Admin sees the pipeline. Closer lands on Clients. Setter lands on Leads. Ops lands on Costs. A deactivated staff login cannot sign in.
+Roles are enforced. Admin sees the pipeline. Closer, setter, and ops land on Contractors. Setter and ops can triage buckets, qualify a homeowner Yes, and queue the next round. Closer and admin also map campaigns and create clients. Admin delivers over a full daily cap. A deactivated staff login cannot sign in.
+
+`client@northline.example` uses `oz-client-dev` and should not see Brightpath leads.
 
 ## With the marketing site
 
@@ -81,7 +83,9 @@ Intake creates:
 - **Company and contact** — record plus timeline. Company notes save.
 - **Deal** — stage, package, value, owner, primary contact, next step, lost reason, and an activity composer
 - **Settings** — invite staff, deactivate a login, departments (admin)
-- **Clients** — OzLeadz profile, cap, geos, niche, Whop ids, Signal House ids, portal logins, staff notes
+- **Contractors** — B2B campaigns and reply buckets (No reply, Yes, Suppressed, Other). A Yes can be marked contacted or turned into a client. These lists stay off the portal.
+- **Homeowners** — B2C campaigns tied to one client and a zip list. A person qualifies a Yes and delivers it to that client’s portal only, inside the daily cap. Admin can deliver over the cap.
+- **Clients** — OzLeadz profile, cap, geos, niche, Whop ids, Signal House ids, portal logins (add or reset), staff notes
 - **Leads** — create, CSV or JSON import, assign, drop, or mark invalid
 - **Costs** — Signal House pull, or a manual snapshot when the key is unset
 - **Portal** (`/portal`) — today’s delivered leads for one client. Staff notes, other clients, costs, and settings stay on the desk.
@@ -99,7 +103,9 @@ Marking a deal **won** still writes an unused Engagement row so older deals keep
 | `DATABASE_URL` | Prisma URL. Local default `file:./dev.db`. |
 | `AUTH_SECRET` | HMAC key for the session cookie. At least 32 characters. |
 | `INTAKE_CORS_ORIGINS` | Comma-separated browser origins allowed to post the contact form. |
-| `SIGNAL_HOUSE_API_KEY` | Bearer token for `https://v2.signalhouse.io`. Unset: no network call; costs show “not configured” and accept a manual snapshot. A blank line in `.env` does not clear a key already present in the process environment. |
+| `SIGNAL_HOUSE_API_KEY` | Bearer token for `https://v2.signalhouse.io`. Unset: no network call; costs show “not configured” and accept a manual snapshot. Inbound backfill is skipped. A blank line in `.env` does not clear a key already present in the process environment. Outbound SMS is not sent even when the key is set. |
+| `SIGNAL_HOUSE_WEBHOOK_SECRET` | HMAC key for `POST /api/webhooks/signalhouse`. Signature is hex HMAC-SHA256 of `{timestamp}.{raw body}` using `X-SignalHouse-Signature-V1` (or the timestamp and signature headers). Timestamps older than five minutes are rejected. |
+| `OZ_ALLOW_UNSIGNED_SIGNALHOUSE` | `1` accepts unsigned webhook bodies **only while the webhook secret is empty**. Leave unset once the secret is set. |
 | `WHOP_API_KEY` | Bearer token for `POST https://api.whop.com/api/v1/checkout_configurations`. Unset: checkout is skipped. |
 | `WHOP_WEBHOOK_SECRET` | Standard Webhooks secret (`ws_...`, used as UTF-8, prefix kept). Unset: `POST /api/webhooks/whop` returns 503 and ignores the body. |
 | `WHOP_ACCOUNT_ID` | Optional Whop company id (`biz_...`) sent as `account_id` on checkout. |
@@ -110,6 +116,44 @@ Signal House spend is the sum of wallet debits for the client’s group and camp
 Whop checkout uses the client’s plan variant id and sends `metadata.client_account_id`. The webhook accepts `membership.activated`, `membership.updated`, and `payment.succeeded`, checks the signature, and rejects timestamps more than five minutes off. The same webhook id is stored once.
 
 To use Postgres later, point `provider` in `prisma/schema.prisma` at `postgresql` and set `DATABASE_URL`. This app does not run Postgres.
+
+## Contractor and homeowner replies
+
+One staff app, two lists. Contractors (`/contractors`) are people we might later turn into clients. Homeowners (`/homeowners`) are job leads for exactly one client. A homeowner Yes is not delivered until someone clicks **Qualify and deliver**. The new lead is `source` `signal_house_yes` on that campaign’s client only.
+
+Buckets:
+
+| Bucket | Meaning |
+| --- | --- |
+| No reply | Outbound went out, nothing came back. Due rows can be queued for the next round. |
+| Yes | Short reply: Yes, Y, or interested. Follow-up stops. “Reply YES” inside a template is not a Yes. |
+| Suppressed | No stays off that campaign. STOP, unsubscribe, or cancel is global and is never texted again. |
+| Other | Any other reply, for a person to read. |
+
+Queue next round exports a CSV and marks those rows scheduled. It does not call Signal House to send. If `SIGNAL_HOUSE_API_KEY` is set, the button still only marks the list; sending is a later adapter.
+
+Sample webhook bodies are in `crm/fixtures/signalhouse/` (`yes.json`, `no.json`, `stop.json`, `question.json`). With the secret empty and `OZ_ALLOW_UNSIGNED_SIGNALHOUSE=1`:
+
+```bash
+curl -s -X POST http://127.0.0.1:3001/api/webhooks/signalhouse \
+  -H 'content-type: application/json' \
+  --data-binary @fixtures/signalhouse/yes.json
+```
+
+The same message id or `X-SignalHouse-Delivery-Id` is stored once.
+
+### Signal House console
+
+A person has to do this in Signal House. This app does not create the webhook.
+
+1. Developers → Webhooks → add a **Global** endpoint.
+2. Subscribe to `MESSAGE_RECEIVED`.
+3. URL: `https://YOUR_HOST/api/webhooks/signalhouse`.
+4. Copy the signing secret into `SIGNAL_HOUSE_WEBHOOK_SECRET`. It is shown once.
+5. Do not rely on a phone number’s inbound URL. Those deliveries are unsigned.
+6. Put the group id, campaign id, and from-number on the campaign in Contractors or Homeowners.
+
+Pull inbound on either page reads `GET /message?direction=INBOUND` when the API key is set.
 
 ## Left for later
 

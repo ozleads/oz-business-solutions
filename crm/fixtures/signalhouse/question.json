@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-12-06T15:03:00.000Z",
+  "event": "MESSAGE_RECEIVED",
+  "identifier": "fixture-question",
+  "metaData": {
+    "Message": {
+      "_id": "fixture-question",
+      "groupId": "G-B2B-DEMO",
+      "campaignId": "C-B2B-DEMO",
+      "direction": "INBOUND",
+      "senderPhoneNumber": "14165550107",
+      "recipientPhoneNumber": "12246431042",
+      "messageBody": "What does this cost?",
+      "createdAt": "2026-12-06T15:03:00.000Z"
+    }
+  }
+}

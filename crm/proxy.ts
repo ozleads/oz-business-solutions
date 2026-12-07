@@ -13,6 +13,9 @@ export function proxy(request: NextRequest) {
   if (pathname === "/api/webhooks/whop" || pathname.startsWith("/api/webhooks/whop/")) {
     return NextResponse.next();
   }
+  if (pathname === "/api/webhooks/signalhouse" || pathname.startsWith("/api/webhooks/signalhouse/")) {
+    return NextResponse.next();
+  }
 
   const isPortal = pathname === "/portal" || pathname.startsWith("/portal/") || pathname.startsWith("/api/portal");
   if (isPortal) {

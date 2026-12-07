@@ -39,6 +39,15 @@ export default async function PortalPage() {
     },
     orderBy: { deliveredAt: "asc" },
   });
+  const history = await prisma.lead.findMany({
+    where: {
+      clientAccountId: account.id,
+      status: { in: ["delivered", "viewed", "contacted"] },
+      deliveredAt: { lt: start },
+    },
+    orderBy: { deliveredAt: "desc" },
+    take: 30,
+  });
 
   return (
     <main className="portal">
@@ -61,6 +70,19 @@ export default async function PortalPage() {
           status: lead.status as LeadStatus,
         }))}
       />
+      {history.length > 0 ? (
+        <section>
+          <h2>Earlier</h2>
+          <ul className="plain-list">
+            {history.map((lead) => (
+              <li key={lead.id}>
+                {lead.fullName}
+                {lead.phone ? ` · ${lead.phone}` : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }

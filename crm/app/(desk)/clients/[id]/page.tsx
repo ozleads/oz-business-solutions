@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckoutButton, ClientEditor, NoteForm, PortalUserForm } from "@/components/ClientForms";
+import { PortalPasswordForm } from "@/components/OutreachActions";
 import { requireStaff } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { deliverDueLeads } from "@/lib/leads";
@@ -106,6 +107,7 @@ export default async function ClientPage({ params }: Params) {
                   <li key={login.id}>
                     {login.name} · {login.email}
                     {login.isActive ? "" : " · off"}
+                    <PortalPasswordForm clientId={account.id} userId={login.id} />
                   </li>
                 ))}
               </ul>

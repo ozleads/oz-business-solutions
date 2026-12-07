@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-export function LoginForm({ initialError = null }: { initialError?: string | null }) {
-  const [email, setEmail] = useState("");
+export function LoginForm({ defaultEmail = "", initialError = null }: { defaultEmail?: string; initialError?: string | null }) {
+  const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(initialError);
   const [pending, setPending] = useState(false);
@@ -52,8 +52,11 @@ export function LoginForm({ initialError = null }: { initialError?: string | nul
         <input
           name="password"
           type="password"
-          autoComplete="current-password"
+          autoComplete="new-password"
+          autoFocus
           required
+          minLength={8}
+          placeholder="Put your password here"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
