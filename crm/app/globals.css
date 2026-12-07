@@ -638,6 +638,25 @@ th {
   align-items: center;
 }
 
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0.4rem 0 1rem;
+}
+
+.tabs a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.tabs a.is-active {
+  border-bottom-color: var(--brass);
+}
+
 .portal {
   max-width: 46rem;
   margin: 0 auto;
