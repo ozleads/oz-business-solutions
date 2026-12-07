@@ -41,11 +41,11 @@ export function PipelineFilters({
     if (regionValue !== "all") params.set("region", regionValue);
     if (packageValue !== "all") params.set("package", packageValue);
     const query = params.toString();
-    router.push(query ? `/pipeline?${query}` : "/pipeline");
+    router.push(query ? `/staff/pipeline?${query}` : "/staff/pipeline");
   }
 
   return (
-    <form className="filters" action="/pipeline">
+    <form className="filters" action="/staff/pipeline">
       <label>
         Owner
         <select name="owner" value={owner} onChange={(event) => push({ owner: event.target.value })}>
@@ -82,7 +82,7 @@ export function PipelineFilters({
           Apply
         </button>
       </noscript>
-      <Link href="/pipeline">Reset</Link>
+      <Link href="/staff/pipeline">Reset</Link>
     </form>
   );
 }

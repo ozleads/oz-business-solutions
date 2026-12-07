@@ -1,12 +1,12 @@
 import type { Role } from "@/lib/labels";
 
-export type Permission = "desk" | "clients" | "billing" | "leads" | "costs" | "notes" | "staff" | "signal";
+export type Permission = "desk" | "clients" | "billing" | "leads" | "costs" | "notes" | "staff" | "signal" | "outreach" | "campaigns";
 
 const MATRIX: Record<Role, Permission[]> = {
-  admin: ["desk", "clients", "billing", "leads", "costs", "notes", "staff", "signal"],
-  closer: ["clients", "billing", "notes"],
-  setter: ["leads"],
-  ops: ["clients", "costs", "signal"],
+  admin: ["desk", "clients", "billing", "leads", "costs", "notes", "staff", "signal", "outreach", "campaigns"],
+  closer: ["clients", "billing", "notes", "outreach", "campaigns"],
+  setter: ["leads", "outreach"],
+  ops: ["clients", "costs", "signal", "outreach"],
 };
 
 export function can(role: string, permission: Permission): boolean {
@@ -14,19 +14,49 @@ export function can(role: string, permission: Permission): boolean {
   return Boolean(list?.includes(permission));
 }
 
-export function homeFor(_role: string): string {
-  return "/";
+export function homeFor(role: string): string {
+  if (can(role, "desk")) return "/staff";
+  if (can(role, "outreach")) return "/staff/contractors/campaigns";
+  if (can(role, "leads") && !can(role, "clients")) return "/staff/leads";
+  if (can(role, "costs") && !can(role, "billing")) return "/staff/costs";
+  if (can(role, "clients")) return "/staff/clients";
+  return "/staff";
 }
 
-export function navFor(role: string): { href: string; label: string }[] {
-  const links: { href: string; label: string; ok: boolean }[] = [
-    { href: "/", label: "Home", ok: true },
-    { href: "/pipeline", label: "Pipeline", ok: can(role, "desk") },
-    { href: "/companies", label: "Companies", ok: can(role, "desk") },
-    { href: "/clients", label: "Clients", ok: can(role, "clients") },
-    { href: "/leads", label: "Leads", ok: can(role, "leads") },
-    { href: "/costs", label: "Costs", ok: can(role, "costs") },
-    { href: "/settings", label: "Settings", ok: can(role, "staff") },
-  ];
-  return links.filter((link) => link.ok).map(({ href, label }) => ({ href, label }));
+export type NavLink = { href: string; label: string };
+export type NavGroup = { id: string; label: string; href?: string; children?: NavLink[] };
+
+const BUCKETS = [
+  { slug: "campaigns", label: "Campaigns" },
+  { slug: "no-reply", label: "No reply" },
+  { slug: "yes", label: "Yes" },
+  { slug: "suppressed", label: "Suppressed" },
+  { slug: "other", label: "Other" },
+];
+
+function buckets(base: string): NavLink[] {
+  return BUCKETS.map((bucket) => ({ href: `${base}/${bucket.slug}`, label: bucket.label }));
+}
+
+export function navTree(role: string): NavGroup[] {
+  const groups: NavGroup[] = [];
+  if (can(role, "outreach")) {
+    groups.push({ id: "contractors", label: "Contractors", children: buckets("/staff/contractors") });
+    groups.push({ id: "homeowners", label: "Homeowners", children: buckets("/staff/homeowners") });
+  }
+  if (can(role, "clients")) groups.push({ id: "clients", label: "Clients", href: "/staff/clients" });
+  if (can(role, "leads") && !can(role, "clients")) groups.push({ id: "leads", label: "Leads", href: "/staff/leads" });
+  if (can(role, "costs")) groups.push({ id: "costs", label: "Costs", href: "/staff/costs" });
+  if (can(role, "staff")) groups.push({ id: "settings", label: "Settings", href: "/staff/settings" });
+  if (can(role, "desk")) {
+    groups.push({
+      id: "sales",
+      label: "Sales",
+      children: [
+        { href: "/staff/pipeline", label: "Pipeline" },
+        { href: "/staff/companies", label: "Companies" },
+      ],
+    });
+  }
+  return groups;
 }

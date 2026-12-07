@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { can, homeFor, type Permission } from "@/lib/rbac";
 import {
-  LEGACY_PORTAL_COOKIE,
-  LEGACY_SESSION_COOKIE,
+  LEGACY_PORTAL_COOKIES,
+  LEGACY_SESSION_COOKIES,
   PORTAL_COOKIE,
   readCookie,
   readPortalSession,
@@ -14,7 +14,7 @@ import {
 
 export async function getCurrentUser() {
   const jar = await cookies();
-  const session = readSession(readCookie(jar, SESSION_COOKIE, LEGACY_SESSION_COOKIE));
+  const session = readSession(readCookie(jar, [SESSION_COOKIE, ...LEGACY_SESSION_COOKIES]));
   if (!session) return null;
   const user = await prisma.user.findUnique({
     where: { id: session.sub },
@@ -26,7 +26,7 @@ export async function getCurrentUser() {
 
 export async function requireUser() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/staff/login");
   return user;
 }
 
@@ -49,7 +49,7 @@ export async function requireApiStaff(permission: Permission) {
 
 export async function getPortalUser() {
   const jar = await cookies();
-  const session = readPortalSession(readCookie(jar, PORTAL_COOKIE, LEGACY_PORTAL_COOKIE));
+  const session = readPortalSession(readCookie(jar, [PORTAL_COOKIE, ...LEGACY_PORTAL_COOKIES]));
   if (!session) return null;
   const user = await prisma.clientUser.findUnique({
     where: { id: session.sub },
@@ -61,6 +61,6 @@ export async function getPortalUser() {
 
 export async function requirePortalUser() {
   const user = await getPortalUser();
-  if (!user) redirect("/login?as=client");
+  if (!user) redirect("/portal/login");
   return user;
 }

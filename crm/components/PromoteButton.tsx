@@ -24,7 +24,7 @@ export function PromoteButton({ dealId }: { dealId: string }) {
             setError(result.error);
             return;
           }
-          router.push(`/clients/${String(result.data.clientAccountId)}`);
+          router.push(`/staff/clients/${String(result.data.clientAccountId)}`);
           router.refresh();
         }}
       >

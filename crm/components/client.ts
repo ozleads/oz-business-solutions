@@ -11,12 +11,12 @@ export async function postJson(
       body: JSON.stringify(body),
     });
   } catch {
-    return { ok: false, error: "The desk could not be reached.", status: 0 };
+    return { ok: false, error: "Could not be reached.", status: 0 };
   }
   const data = (await response.json().catch(() => null)) as ({ error?: string } & Record<string, unknown>) | null;
   if (!response.ok) {
     if (response.status === 401 && typeof window !== "undefined") {
-      window.location.href = options?.loginPath ?? "/login";
+      window.location.href = options?.loginPath ?? "/staff/login";
     }
     return { ok: false, error: data?.error || "Could not save that.", status: response.status };
   }

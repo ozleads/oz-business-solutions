@@ -2,8 +2,6 @@ import type { DealStage, PackageIntent, Region } from "@prisma/client";
 import { prisma } from "../lib/db";
 import { hashPassword } from "../lib/password";
 
-const DEV_PASSWORD = "oz-partner-dev";
-
 const departments = [
   {
     id: "general",
@@ -55,7 +53,20 @@ async function main() {
       return;
     }
   }
+  const demoPassword = process.env.SEED_DEMO_PASSWORD ?? "";
+  const bootstrapEmail = process.env.STAFF_BOOTSTRAP_EMAIL?.trim().toLowerCase() ?? "";
+  const bootstrapPassword = process.env.STAFF_BOOTSTRAP_PASSWORD ?? "";
+  const seedDemo = demoPassword.length >= 8;
+  const seedBootstrap = bootstrapEmail.includes("@") && bootstrapPassword.length >= 8;
+  if (!seedDemo && !seedBootstrap) {
+    console.log("Seed skipped: set SEED_DEMO_PASSWORD or STAFF_BOOTSTRAP_EMAIL and STAFF_BOOTSTRAP_PASSWORD.");
+    return;
+  }
   await prisma.auditEvent.deleteMany();
+  await prisma.inboundMessage.deleteMany();
+  await prisma.suppression.deleteMany();
+  await prisma.outreachContact.deleteMany();
+  await prisma.outreachCampaign.deleteMany();
   await prisma.campaignCostSnapshot.deleteMany();
   await prisma.staffNote.deleteMany();
   await prisma.lead.deleteMany();
@@ -71,7 +82,21 @@ async function main() {
 
   await prisma.department.createMany({ data: departments });
 
-  const passwordHash = hashPassword(DEV_PASSWORD);
+  if (!seedDemo) {
+    await prisma.user.create({
+      data: {
+        name: "OZ Team",
+        email: bootstrapEmail,
+        passwordHash: hashPassword(bootstrapPassword),
+        role: "admin",
+        departmentId: "sales",
+      },
+    });
+    console.log(`Bootstrap admin ready for ${bootstrapEmail}. Sample data skipped.`);
+    return;
+  }
+
+  const passwordHash = hashPassword(demoPassword);
   const users = {
     samira: await prisma.user.create({
       data: {
@@ -131,7 +156,7 @@ async function main() {
       data: {
         name: "Avery Cho",
         email: "closer@ozgrowthco.com",
-        passwordHash: hashPassword("oz-closer-dev"),
+        passwordHash,
         role: "closer",
         departmentId: "sales",
       },
@@ -140,7 +165,7 @@ async function main() {
       data: {
         name: "Miles Grant",
         email: "setter@ozgrowthco.com",
-        passwordHash: hashPassword("oz-setter-dev"),
+        passwordHash,
         role: "setter",
         departmentId: "sales",
       },
@@ -149,7 +174,7 @@ async function main() {
       data: {
         name: "Sloane Park",
         email: "ops@ozgrowthco.com",
-        passwordHash: hashPassword("oz-ops-dev"),
+        passwordHash,
         role: "ops",
         departmentId: "operations",
       },
@@ -537,7 +562,7 @@ async function main() {
       clientAccountId: brightpath.id,
       name: "Dana Cho",
       email: "client@brightpath.example",
-      passwordHash: hashPassword("oz-client-dev"),
+      passwordHash,
     },
   });
   await prisma.staffNote.create({
@@ -552,14 +577,15 @@ async function main() {
     { fullName: "Owen Price", phone: "(416) 555-0192", email: "owen.price@example.com", city: "Toronto", state: "ON", status: "delivered" as const },
     { fullName: "Rita Lang", phone: "(905) 555-0193", email: "rita.lang@example.com", city: "Mississauga", state: "ON", status: "viewed" as const },
   ];
-  for (const lead of delivered) {
+  for (const [index, lead] of delivered.entries()) {
+    const when = index === 0 ? new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000) : now;
     await prisma.lead.create({
       data: {
         clientAccountId: brightpath.id,
         ...lead,
         source: "seed",
-        deliveredAt: now,
-        viewedAt: lead.status === "viewed" ? now : null,
+        deliveredAt: when,
+        viewedAt: lead.status === "viewed" ? when : null,
         createdByUserId: users.setter.id,
       },
     });
@@ -581,6 +607,142 @@ async function main() {
       },
     });
   }
+  const northline = await prisma.clientAccount.create({
+    data: {
+      companyName: "Northline Roofing",
+      contactName: "Glen Ivers",
+      email: "billing@northline.example",
+      phone: "(718) 555-0160",
+      niche: "Roofing",
+      geos: "Brooklyn, NY",
+      status: "active",
+      dailyLeadCap: 5,
+      timezone: "America/New_York",
+      ownerUserId: users.closer.id,
+    },
+  });
+  await prisma.clientUser.create({
+    data: {
+      clientAccountId: northline.id,
+      name: "Glen Ivers",
+      email: "client@northline.example",
+      passwordHash,
+    },
+  });
+
+  const fourDaysAgo = new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000);
+  const contractors = await prisma.outreachCampaign.create({
+    data: {
+      side: "b2b",
+      name: "Contractor pitch",
+      signalHouseCampaignId: "C-B2B-DEMO",
+      signalHouseGroupId: "G-B2B-DEMO",
+      fromNumbers: "12246431042",
+      templateBody: "Oz finds homeowner leads for contractors. Interested? Reply No or STOP to unsubscribe.",
+      roundIntervalDays: 3,
+      maxRounds: 3,
+    },
+  });
+  await prisma.outreachContact.create({
+    data: {
+      campaignId: contractors.id,
+      side: "b2b",
+      phoneNormalized: "14165550101",
+      name: "Priya Nair",
+      bucket: "yes",
+      followUpStopped: true,
+      lastInboundAt: now,
+      lastInboundBody: "Yes",
+      conversationPreview: "Yes",
+      shInboundMessageId: "msg-b2b-yes",
+    },
+  });
+  await prisma.outreachContact.create({
+    data: {
+      campaignId: contractors.id,
+      side: "b2b",
+      phoneNormalized: "14165550102",
+      name: "Sam Ortiz",
+      bucket: "no_reply",
+      roundNumber: 1,
+      lastOutboundAt: fourDaysAgo,
+      shOutboundIds: "msg-b2b-out-1",
+    },
+  });
+  await prisma.outreachContact.create({
+    data: {
+      campaignId: contractors.id,
+      side: "b2b",
+      phoneNormalized: "14165550103",
+      name: "Lee Cho",
+      bucket: "suppressed",
+      suppressReason: "no",
+      followUpStopped: true,
+      lastInboundAt: now,
+      lastInboundBody: "No",
+    },
+  });
+  await prisma.suppression.create({
+    data: { phoneNormalized: "14165550103", scope: "campaign", side: "b2b", campaignId: contractors.id, reason: "no" },
+  });
+  const homeowners = await prisma.outreachCampaign.create({
+    data: {
+      side: "b2c",
+      name: "Brightpath zips",
+      signalHouseCampaignId: "C-B2C-DEMO",
+      signalHouseGroupId: "G-B2C-DEMO",
+      fromNumbers: "12246431042",
+      clientAccountId: brightpath.id,
+      zips: "10001,11215",
+      templateBody: "A local contractor can take a look. Interested? Reply No or STOP to unsubscribe.",
+      roundIntervalDays: 3,
+      maxRounds: 3,
+    },
+  });
+  await prisma.outreachContact.create({
+    data: {
+      campaignId: homeowners.id,
+      side: "b2c",
+      phoneNormalized: "17185550111",
+      name: "Helen Homeowner",
+      bucket: "yes",
+      followUpStopped: true,
+      clientAccountId: brightpath.id,
+      lastInboundAt: now,
+      lastInboundBody: "Yes",
+      conversationPreview: "Yes",
+      shInboundMessageId: "msg-b2c-yes",
+    },
+  });
+  await prisma.outreachContact.create({
+    data: {
+      campaignId: homeowners.id,
+      side: "b2c",
+      phoneNormalized: "17185550112",
+      name: "Noah Stop",
+      bucket: "suppressed",
+      suppressReason: "stop",
+      followUpStopped: true,
+      clientAccountId: brightpath.id,
+      lastInboundAt: now,
+      lastInboundBody: "STOP",
+      conversationPreview: "STOP",
+      shInboundMessageId: "msg-b2c-stop",
+    },
+  });
+  await prisma.suppression.create({
+    data: { phoneNormalized: "17185550112", scope: "global", reason: "stop" },
+  });
+  await prisma.inboundMessage.create({
+    data: {
+      shMessageId: "msg-b2c-stop",
+      body: "STOP",
+      rawJson: "{}",
+      receivedAt: now,
+      classification: "suppressed",
+    },
+  });
+
   await prisma.campaignCostSnapshot.create({
     data: {
       clientAccountId: brightpath.id,
@@ -594,13 +756,25 @@ async function main() {
     },
   });
 
+  if (seedBootstrap) {
+    const existing = await prisma.user.findUnique({ where: { email: bootstrapEmail } });
+    if (!existing) {
+      await prisma.user.create({
+        data: {
+          name: "OZ Team",
+          email: bootstrapEmail,
+          passwordHash: hashPassword(bootstrapPassword),
+          role: "admin",
+          departmentId: "sales",
+        },
+      });
+      console.log(`Bootstrap admin ready for ${bootstrapEmail}.`);
+    }
+  }
+
   const counts = await prisma.deal.groupBy({ by: ["stage"], _count: true });
-  console.log("Staff: partner@ozgrowthco.com / oz-partner-dev (admin)");
-  console.log("Staff: closer@ozgrowthco.com / oz-closer-dev");
-  console.log("Staff: setter@ozgrowthco.com / oz-setter-dev");
-  console.log("Staff: ops@ozgrowthco.com / oz-ops-dev");
-  console.log("Portal: client@brightpath.example / oz-client-dev");
-  console.log(`Other sample staff (leah, jordan, rafael, priya, noah) use ${DEV_PASSWORD}.`);
+  console.log("Sample staff: partner@ozgrowthco.com and the other @ozgrowthco.com logins. Password is SEED_DEMO_PASSWORD.");
+  console.log("Oz Leads: client@brightpath.example and client@northline.example. Same SEED_DEMO_PASSWORD.");
   console.log(counts.map((row) => `${row.stage}=${row._count}`).join(" "));
 }
 

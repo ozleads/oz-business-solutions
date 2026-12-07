@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { ensureStaffBootstrap } from "@/lib/bootstrap";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
 import { homeFor } from "@/lib/rbac";
@@ -38,11 +39,12 @@ export async function POST(request: Request) {
 
   const fail = (status: number, message: string) => {
     if (wantsJson) return Response.json({ error: message }, { status });
-    return redirectTo("/login?error=1");
+    return redirectTo("/staff/login?error=1");
   };
 
   if (!data) return fail(400, error ?? "Enter your email and password.");
 
+  await ensureStaffBootstrap();
   const email = data.email.toLowerCase();
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user?.isActive || !verifyPassword(data.password, user.passwordHash)) {

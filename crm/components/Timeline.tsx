@@ -27,7 +27,7 @@ export function Timeline({ items, showLinks = false }: { items: TimelineItem[]; 
           <p className="timeline__body">{item.body}</p>
           {showLinks ? (
             <p className="timeline__links">
-              {item.company ? <Link href={`/companies/${item.company.id}`}>{item.company.name}</Link> : null}
+              {item.company ? <Link href={`/staff/companies/${item.company.id}`}>{item.company.name}</Link> : null}
               {item.contact ? <Link href={`/contacts/${item.contact.id}`}>{item.contact.name}</Link> : null}
               {item.dealId ? <Link href={`/deals/${item.dealId}`}>Deal</Link> : null}
             </p>
