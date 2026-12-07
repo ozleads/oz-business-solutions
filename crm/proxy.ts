@@ -59,7 +59,6 @@ export function proxy(request: NextRequest) {
       url.search = "";
       return NextResponse.redirect(url);
     }
-    if (portal && pathname === "/portal/login") return NextResponse.redirect(new URL("/portal", request.url));
     return NextResponse.next();
   }
 
@@ -72,7 +71,6 @@ export function proxy(request: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
-  if (session && pathname === "/staff/login") return NextResponse.redirect(new URL("/staff", request.url));
   return NextResponse.next();
 }
 
