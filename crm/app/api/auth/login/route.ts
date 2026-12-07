@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { verifyPassword } from "@/lib/password";
+import { hashPassword, verifyPassword } from "@/lib/password";
 import { homeFor } from "@/lib/rbac";
 import { SESSION_COOKIE, sessionCookieOptions, signSession } from "@/lib/session";
 import { firstIssue, loginSchema } from "@/lib/validators";
@@ -45,7 +45,11 @@ export async function POST(request: Request) {
 
   const email = data.email.toLowerCase();
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user?.isActive || !verifyPassword(data.password, user.passwordHash)) {
+  if (!user?.isActive) return fail(401, "That email and password did not match.");
+  if (!user.passwordHash.startsWith("scrypt$")) {
+    if (data.password.length < 8) return fail(400, "Put a password of at least 8 characters in the password box. The first sign-in saves it.");
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: hashPassword(data.password) } });
+  } else if (!verifyPassword(data.password, user.passwordHash)) {
     return fail(401, "That email and password did not match.");
   }
 

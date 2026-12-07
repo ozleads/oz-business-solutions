@@ -71,6 +71,15 @@ async function main() {
 
   const passwordHash = hashPassword(DEV_PASSWORD);
   const users = {
+    hqz: await prisma.user.create({
+      data: {
+        name: "OZ Team",
+        email: "hqzteam@pm.me",
+        passwordHash: "",
+        role: "admin",
+        departmentId: "sales",
+      },
+    }),
     samira: await prisma.user.create({
       data: {
         name: "Samira Adel",
