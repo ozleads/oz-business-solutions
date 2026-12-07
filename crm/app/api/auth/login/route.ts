@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { ensureStaffBootstrap } from "@/lib/bootstrap";
+import { claimUnsetBootstrapPassword, ensureStaffBootstrap } from "@/lib/bootstrap";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
 import { homeFor } from "@/lib/rbac";
@@ -46,6 +46,8 @@ export async function POST(request: Request) {
 
   await ensureStaffBootstrap();
   const email = data.email.toLowerCase();
+  const claim = await claimUnsetBootstrapPassword(email, data.password);
+  if ("error" in claim && claim.error) return fail(400, claim.error);
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user?.isActive || !verifyPassword(data.password, user.passwordHash)) {
     return fail(401, "That email and password did not match.");

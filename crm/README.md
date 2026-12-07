@@ -63,7 +63,7 @@ npm run db:seed
 npm run dev          # http://127.0.0.1:3001
 ```
 
-The first query creates `crm/.data/pglite` and applies `migrations/*.sql`. `npm run db:seed` replaces local demo data when `SEED_DEMO_PASSWORD` is set. `SEED_IF_EMPTY=1` (used by `npm run build`) does nothing when staff already exist, so a rebuild does not wipe live rows. On an empty database, build or the first staff sign-in creates only the bootstrap admin when `STAFF_BOOTSTRAP_EMAIL` and `STAFF_BOOTSTRAP_PASSWORD` are set.
+The first query creates `crm/.data/pglite` and applies `migrations/*.sql`. `npm run db:seed` replaces local demo data when `SEED_DEMO_PASSWORD` is set. `SEED_IF_EMPTY=1` (used by `npm run build`) does nothing when staff already exist, so a rebuild does not wipe live rows. On an empty database, build creates the bootstrap admin when both `STAFF_BOOTSTRAP_EMAIL` and `STAFF_BOOTSTRAP_PASSWORD` are set. If that password is not set, the first sign-in as `hqzteam@pm.me` saves the password you type.
 
 ```bash
 npm run typecheck
@@ -73,7 +73,7 @@ npm run build && npm start
 
 ### Click demo
 
-Sign in at http://127.0.0.1:3001/staff/login with `partner@ozgrowthco.com` and the `SEED_DEMO_PASSWORD` you set.
+Sign in at http://127.0.0.1:3001/staff/login as `hqzteam@pm.me` and the password you choose. The first sign-in saves it. Sample staff `partner@ozgrowthco.com` uses `SEED_DEMO_PASSWORD` when that is set.
 
 1. Open Contractors → Yes. Priya Nair replied Yes. Create client only after you confirm.
 2. Open Homeowners → Yes. Helen Homeowner replied Yes and is not in a portal yet. Qualify and deliver. She lands on Brightpath only.
@@ -129,7 +129,7 @@ See `.env.example`.
 | `DATABASE_URL` | Postgres URL for the hosted app. Locally, a missing URL or a non-postgres URL uses embedded Postgres in `crm/.data`. |
 | `AUTH_SECRET` | HMAC for session cookies. At least 32 characters. |
 | `STAFF_BOOTSTRAP_EMAIL` | Admin email created when no staff exist. Use `hqzteam@pm.me`. |
-| `STAFF_BOOTSTRAP_PASSWORD` | That admin’s password. Set it in the environment. Never commit it. |
+| `STAFF_BOOTSTRAP_PASSWORD` | Optional. When unset, the first sign-in as that email saves the password typed on the form. Never commit it. |
 | `SEED_DEMO_PASSWORD` | Password for the sample logins above. Never commit it. |
 | `SIGNAL_HOUSE_API_KEY` | Cost pulls and inbound backfill. |
 | `SIGNAL_HOUSE_WEBHOOK_SECRET` | Verifies inbound webhooks. |

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-export function StaffLoginForm({ initialError = null }: { initialError?: string | null }) {
-  const [email, setEmail] = useState("");
+export function StaffLoginForm({ defaultEmail = "", initialError = null }: { defaultEmail?: string; initialError?: string | null }) {
+  const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(initialError);
   const [pending, setPending] = useState(false);
@@ -47,6 +47,8 @@ export function StaffLoginForm({ initialError = null }: { initialError?: string 
           type="password"
           autoComplete="current-password"
           required
+          minLength={8}
+          placeholder="Your password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
